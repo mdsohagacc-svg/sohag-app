@@ -1,16 +1,33 @@
-<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sohag Academy</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><meta name="theme-color" content="#14513f">
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sohag Academy</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><meta name="theme-color" content="#f6f5f1">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--g:#14513f;--bg:#f4f8f6;--c:#fff;--t:#12231d;--l:#d5e2dc;--y:#e9b44c}
-*{box-sizing:border-box}body{margin:0;font:16px/1.5 'Hind Siliguri',system-ui;background:var(--bg);color:var(--t)}
-header{background:var(--g);color:#fff;padding:12px 16px;border-bottom:4px solid var(--y);font-weight:700;font-size:20px}
-nav{display:flex;gap:6px;overflow:auto;padding:10px 16px}main{max-width:900px;margin:auto;padding:0 16px 40px}
-button,input,select{font:inherit;padding:9px 12px;border:1px solid var(--l);border-radius:8px;background:var(--c);color:var(--t)}
-button{cursor:pointer}.p{background:var(--g);color:#fff}input,select{width:100%}input[type=checkbox]{width:auto}
-.row{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--l)}.row>span{flex:1}
-.row img{width:44px;height:44px;border-radius:50%;object-fit:cover}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:10px 0}
-label{display:block;font-size:14px}h3{margin:18px 0 4px}.chips label{display:inline-block;margin:0 14px 8px 0}
-</style></head><body><header id="h">Sohag Academy</header><nav id="nav"></nav><main id="m">খুলছে…</main>
+:root{--bg:#f6f5f1;--c:#fff;--t:#1f2a27;--mu:#7b8581;--l:#e9e7e0;--a:#2f5d50;--on:#fff;--s:#e8efeb;--sh:0 1px 2px #1f2a270a,0 8px 24px #1f2a270a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#121614;--c:#1a201d;--t:#e6ebe8;--mu:#8e9a94;--l:#29312d;--a:#8fc3ae;--on:#10211b;--s:#223029;--sh:none;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.55 'Plus Jakarta Sans','Hind Siliguri',system-ui;-webkit-font-smoothing:antialiased}
+aside{position:fixed;inset:0 auto 0 0;width:232px;background:var(--c);border-right:1px solid var(--l);padding:24px 14px}
+.brand{display:flex;gap:10px;align-items:center;padding:0 8px 26px;font-weight:700}.brand img{width:38px;height:38px;border-radius:11px;background:#fff;border:1px solid var(--l)}
+nav{display:flex;flex-direction:column;gap:4px}nav button{display:flex;gap:12px;align-items:center;border:0;background:none;color:var(--mu);text-align:left}nav button.on{background:var(--s);color:var(--a);font-weight:600}
+nav svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+main{margin-left:232px;padding:36px 40px 60px;max-width:1240px}
+button,input,select{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:12px;padding:10px 15px;min-height:44px}
+button{cursor:pointer;font-weight:500;transition:.15s}button:hover{border-color:var(--a)}
+.p{background:var(--a);border-color:var(--a);color:var(--on);font-weight:600}input,select{width:100%;margin-top:4px}
+input:focus,select:focus{outline:3px solid var(--s);border-color:var(--a)}input[type=checkbox]{width:17px;min-height:0;accent-color:var(--a);vertical-align:-3px}input:disabled,select:disabled{opacity:.55}
+h1{font-size:28px;margin:0;letter-spacing:-.5px}h3{font-size:14px;margin:26px 0 10px;color:var(--mu);font-weight:600}label{font-size:13px;color:var(--mu)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin:12px 0}
+h3+.grid,h3+.chips,.box{background:var(--c);border:1px solid var(--l);border-radius:18px;padding:20px;box-shadow:var(--sh)}
+.chips{margin:12px 0}.chips label{display:inline-block;margin:6px 18px 6px 0;color:var(--t)}
+.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:16px}.tabs button{border-radius:99px;white-space:nowrap}.tabs .on{background:var(--t);color:var(--bg);border-color:var(--t)}
+.row{display:flex;gap:14px;align-items:center;background:var(--c);border:1px solid var(--l);border-radius:16px;padding:14px 16px;margin-bottom:10px;box-shadow:var(--sh);cursor:pointer}.row>span{flex:1;min-width:0}.row small{color:var(--mu)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}.cards .row{margin:0}
+.av{width:46px;height:46px;border-radius:50%;background:var(--s);color:var(--a);display:grid;place-items:center;font-weight:700;object-fit:cover;flex:none}
+.empty{text-align:center;color:var(--mu);padding:56px 20px;border:1px dashed var(--l);border-radius:18px}.empty b{display:block;color:var(--t);font-size:17px}
+.note{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--s);border-radius:14px;padding:12px 16px;margin-bottom:20px}
+.auth aside{display:none}.auth main{margin:0 auto;max-width:400px;padding-top:12vh}.auth .box{text-align:center}.auth .box img{width:72px;background:#fff;border-radius:18px}.auth input,.auth .p{width:100%;margin-top:10px}
+@media(max-width:760px){aside{inset:auto 0 0 0;width:auto;border:0;border-top:1px solid var(--l);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:9}.brand{display:none}
+nav{flex-direction:row;justify-content:space-around}nav button{flex-direction:column;gap:2px;font-size:11px;padding:6px}
+main{margin:0;padding:22px 16px 100px}h1{font-size:24px}}
+</style></head><body class="auth"><aside><div class="brand"><img src="icon.png" alt=""><span id="h">Sohag Academy</span></div><nav id="nav"></nav></aside><main id="m">খুলছে…</main>
 <script type="module" src="app.js"></script></body></html>

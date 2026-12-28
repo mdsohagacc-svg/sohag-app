@@ -24,8 +24,9 @@ const run=fn=>async ev=>{try{await fn(ev)}catch(x){alert('হয়নি: '+x.m
 const on=(s,fn)=>{$(s).onclick=run(fn)};
 const commit=b=>{const p=b.commit();if(navigator.onLine)return p;p.catch(x=>alert(x.message))};
 
-function login(msg=''){ $('#nav').innerHTML='';$('#m').innerHTML=`<h3>Login</h3><p>${e(msg)}</p><div class="grid"><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button class="p" id="go">ঢুকুন</button></div>`;
+function login(msg=''){document.body.className='auth';$('#nav').innerHTML='';$('#m').innerHTML=`<div class="box"><img src="icon.png" alt=""><h1>${e(set.name)}</h1><p>${e(msg||'আপনার account দিয়ে ঢুকুন')}</p><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button class="p" id="go">Login</button></div>`;
  on('#go',()=>A.signInWithEmailAndPassword(auth,$('#em').value.trim(),$('#pw').value))}
+const I={Students:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 4a4 4 0 010 7M22 21a7 7 0 00-4-6',Teacher:'M12 3l10 5-10 5L2 8zM6 11v5c3 3 9 3 12 0v-5',History:'M3 12a9 9 0 103-7L3 8M3 3v5h5M12 7v5l3 2',Settings:'M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M7 16v4',Logout:'M9 4H5v16h4M15 8l4 4-4 4M19 12H9'};
 A.onAuthStateChanged(auth,run(async u=>{
  if(!u)return login();
  admin=u.email===ADMIN_EMAIL.toLowerCase();
@@ -34,10 +35,12 @@ A.onAuthStateChanged(auth,run(async u=>{
  const s=await F.getDoc(D('meta','settings'));if(s.exists())set={...set,...s.data()};
  $('#h').textContent=set.name;
  const tabs=[['Students',students],...(admin?[['Teacher',staffPage],['History',historyPage],['Settings',settings]]:[]),['Logout',()=>A.signOut(auth)]];
- $('#nav').innerHTML=tabs.map((t,i)=>`<button data-t="${i}">${t[0]}</button>`).join('');
- $$('[data-t]').forEach(b=>b.onclick=run(()=>tabs[b.dataset.t][1]()));
+ document.body.className='';
+ $('#nav').innerHTML=tabs.map((t,i)=>`<button data-t="${i}"><svg viewBox="0 0 24 24"><path d="${I[t[0]]}"/></svg>${t[0]}</button>`).join('');
+ const mark=i=>$$('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t==i));mark(0);
+ $$('[data-t]').forEach(b=>b.onclick=run(()=>{mark(b.dataset.t);return tabs[b.dataset.t][1]()}));
  cls=classes()[0];await students();
- if(admin&&Date.now()-(+localStorage.getItem('bk')||0)>7*864e5)$('#m').insertAdjacentHTML('afterbegin','<p><b>৭ দিনে এই device থেকে backup নেওয়া হয়নি। Settings → Backup download চাপুন।</b></p>')}));
+ if(admin&&Date.now()-(+localStorage.getItem('bk')||0)>7*864e5)$('#m').insertAdjacentHTML('afterbegin','<div class="note">এই device থেকে সাম্প্রতিক backup নেই। Settings থেকে download করুন।</div>')}));
 
 async function load(c){const m={};
  for(const g in G){if(!see(g))continue;
@@ -48,12 +51,12 @@ async function load(c){const m={};
 async function students(){
  if(!can('sv')){$('#m').textContent='Student দেখার access নেই।';return}
  list=await load(cls);
- $('#m').innerHTML=`<div class="grid"><select id="c">${classes().map(c=>`<option ${c===cls?'selected':''}>${e(c)}</option>`).join('')}</select><input id="q" placeholder="নাম বা ID খুঁজুন">${can('se')?'<button class="p" id="add">নতুন student</button>':''}${admin?`<button id="tr">${trash?'Student list':'Trash'}</button>`:''}</div><div id="l"></div>`;
+ $('#m').innerHTML=`<div class="head"><h1>${trash?'Trash':'Students'}</h1>${can('se')&&!trash?'<button class="p" id="add">+ নতুন student</button>':''}</div><div class="tabs">${classes().map(c=>`<button data-c="${e(c)}" class="${c===cls?'on':''}">${e(c)}</button>`).join('')}</div><input id="q" placeholder="নাম বা ID দিয়ে খুঁজুন"><div id="l"></div>${admin?`<p><button id="tr">${trash?'← Student list':'Trash দেখুন'}</button></p>`:''}`;
  const draw=()=>{const q=$('#q').value.toLowerCase(),r=list.filter(s=>!!s.deleted===trash&&(s.name+s.sid).toLowerCase().includes(q));
-  $('#l').innerHTML=`<p>${r.length} জন</p>`+r.map(s=>`<div class="row" data-i="${s.id}"><img src="${s.photo||'icon.png'}" loading="lazy" alt=""><span><b>${e(s.name)}</b><br><small>${e(s.sid)} ${s.roll?'Roll '+e(s.roll):''}</small></span></div>`).join('');
+  $('#l').innerHTML=r.length?`<h3>${r.length} জন</h3><div class="cards">`+r.map(s=>`<div class="row" data-i="${s.id}">${s.photo?`<img class="av" src="${s.photo}" loading="lazy" alt="">`:`<i class="av">${e(s.name[0])}</i>`}<span><b>${e(s.name)}</b><br><small>${s.roll?'Roll '+e(s.roll)+' · ':''}${e(s.sid)}</small></span></div>`).join('')+'</div>':`<h3></h3><div class="empty"><b>${trash?'Trash খালি':'কোনো student নেই'}</b>${trash?'':'নতুন student যোগ করুন, বা Settings থেকে পুরনো data আনুন।'}</div>`;
   $$('[data-i]').forEach(x=>x.onclick=()=>form(list.find(s=>s.id===x.dataset.i)))};
  $('#q').oninput=draw;draw();
- $('#c').onchange=run(ev=>{cls=ev.target.value;return students()});
+ $$('[data-c]').forEach(b=>b.onclick=run(()=>{cls=b.dataset.c;return students()}));
  if($('#add'))on('#add',()=>form({cls}));
  if($('#tr'))on('#tr',()=>{trash=!trash;return students()})}
 
