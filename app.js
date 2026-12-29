@@ -85,6 +85,7 @@ function form(s){
   for(const g in G){if(!write(g))continue;
    const d={cls:c};G[g].forEach(([k])=>d[k]=v[k]??'');
    if(g==='students'){d.photo=v.photo;d.deleted=!!s.deleted;if(s.id&&v.status)Object.assign(d,statusChange(s,v))}
+   if(g==='fees'&&v.fee!==s.fee)d.own=!!String(v.fee||'').trim();
    if(g==='fees'&&s.fee&&v.fee!==s.fee&&!s.was?.[nowM()])d.was={[nowM()]:s.fee};
    before[g]=s.raw?.[g]??null;b.set(D(g,id),d,{merge:true})}
   log(b,s.id?'বদল':'যোগ',v.name||s.name,{id,docs:before});
@@ -114,10 +115,15 @@ async function staffPage(){
  on('#add',()=>edit());$$('[data-i]').forEach(x=>x.onclick=()=>edit(all[x.dataset.i]))}
 
 function settings(){
- $('#m').innerHTML=`<div class="grid">${f('name:Coaching নাম,address:ঠিকানা,phone:Phone').map(([k,l])=>`<label>${l}<input id="${k}" value="${e(set[k])}"></label>`).join('')}<button class="p" id="save">Save</button></div><h3>বেতন</h3><label>হিসাব শুরুর মাস<input id="fs" type="month" value="${e(set.feeStart)}"></label><label><input id="cd" type="checkbox" ${set.card?'checked':''}> Card system (আগের মাসেই পরের মাসের বেতন)</label><h3>Class</h3><button id="cm">Class যোগ / নাম বদল / মুছুন</button> <button id="ug">পরের ক্লাসে তুলুন</button><h3>Student data file আনুন</h3><input type="file" id="imp" accept=".json"><h3>Backup</h3><button id="bk">Backup download</button><h3>Backup থেকে ফিরিয়ে আনুন</h3><input type="file" id="rs" accept=".json">`;
+ $('#m').innerHTML=`<div class="grid">${f('name:Coaching নাম,address:ঠিকানা,phone:Phone').map(([k,l])=>`<label>${l}<input id="${k}" value="${e(set[k])}"></label>`).join('')}<button class="p" id="save">Save</button></div><h3>বেতন</h3><label>হিসাব শুরুর মাস<input id="fs" type="month" value="${e(set.feeStart)}"></label><label><input id="cd" type="checkbox" ${set.card?'checked':''}> Card system (আগের মাসেই পরের মাসের বেতন)</label>${set.classes.map(c=>`<label>${e(c)}-এর বেতন<input data-cf="${e(c)}" inputmode="numeric" value="${e(set.classFee?.[c]||'')}"></label>`).join('')}<h3>WhatsApp message</h3><p class="hint">যেখানে যা বসবে: {নাম} {ক্লাস} {টাকা} {মাস} {তারিখ} {বার} {কোচিং}। বেতন চাওয়ায় {মাস} {টাকা}, অনুপস্থিতিতে {তারিখ} {বার}।</p><label>বেতন চাওয়া<textarea data-msg="due" rows="4">${e(set.msg?.due||MSG.due)}</textarea></label><label>অনুপস্থিত<textarea data-msg="absent" rows="4">${e(set.msg?.absent||MSG.absent)}</textarea></label><h3>Class</h3><button id="cm">Class যোগ / নাম বদল / মুছুন</button> <button id="ug">পরের ক্লাসে তুলুন</button><h3>Student data file আনুন</h3><input type="file" id="imp" accept=".json"><h3>Backup</h3><button id="bk">Backup download</button><h3>Backup থেকে ফিরিয়ে আনুন</h3><input type="file" id="rs" accept=".json">`;
  $('#rs').onchange=run(async ev=>restore(JSON.parse(await ev.target.files[0].text())));
  on('#save',async()=>{set={...set,name:$('#name').value,address:$('#address').value,phone:$('#phone').value};await F.setDoc(D('meta','settings'),set);$('#h').textContent=set.name;alert('Save হলো')});
  $('#fs').onchange=run(async ev=>{if(ev.target.value)await saveSet({feeStart:ev.target.value})});$('#cd').onchange=run(ev=>saveSet({card:ev.target.checked}));
+ $$('[data-msg]').forEach(x=>x.onchange=run(()=>saveSet({msg:{...set.msg,[x.dataset.msg]:x.value}})));
+ $$('[data-cf]').forEach(x=>x.onchange=run(async()=>{needNet();const c=x.dataset.cf,v=num(x.value),all=await load();
+  const n=all.filter(s=>s.cls===c&&!s.deleted&&!s.own&&s.status!=='Left').length;
+  if(v&&!confirm(c+': '+n+' জনের বেতন '+v+' ৳ হবে। আলাদা করে লেখা বেতন বদলাবে না। ঠিক আছে?')){x.value=set.classFee?.[c]||'';return}
+  await saveSet({classFee:{...set.classFee,[c]:v?String(v):''}});await applyClassFees(all)}));
  on('#cm',classPage);on('#ug',upgradePage);
  $('#imp').onchange=run(async ev=>importOld(JSON.parse(await ev.target.files[0].text())));
  on('#bk',async()=>{const out={};for(const c of [...Object.keys(G),'attendance','payments','staff','meta','history'])out[c]=(await F.getDocs(C(c))).docs.map(d=>({id:d.id,...d.data()}));
@@ -261,7 +267,7 @@ const phone=v=>{let d=String(v||'').replace(/[০-৯]/g,c=>'০১২৩৪৫�
 const people=(s,wa)=>[['Student',wa?s.wa||s.phone:s.phone||s.wa],['বাবা',s.fPhone],['মা',s.mPhone],[s.gName||'Guardian',s.gPhone]].map(([k,v])=>[k,phone(v),v]).filter(x=>x[1]);
 function sheet(s,type,date){
  const d=new Date(date+'T12:00'),list=people(s,type==='wa'),box=document.createElement('dialog');
- const text=`আসসালামু আলাইকুম। ${s.name} আজ ${date.split('-').reverse().join('/')}, ${d.toLocaleDateString('bn-BD',{weekday:'long'})}, ${set.name}-তে অনুপস্থিত ছিল। কারণটি জানালে ভালো হয়।`;
+ const text=msgOf('absent',{'নাম':s.name,'ক্লাস':s.cls,'তারিখ':date.split('-').reverse().join('/'),'বার':d.toLocaleDateString('bn-BD',{weekday:'long'})});
  box.className='sheet';
  box.innerHTML=`<h1>${e(s.name)}: ${type==='wa'?'WhatsApp':'Call'}</h1>${type==='wa'?'<label>Message (পাঠানোর আগে বদলানো যাবে)<textarea id="msg" rows="4"></textarea></label>':''}${list.length?list.map(([k,n,v],i)=>`<div class="arow"><b>${e(k)}<br><small>${e(v)}</small></b><a class="btn ${type==='wa'?'wa':'call'}" data-n="${i}" ${type==='wa'?'target="_blank"':''}>${type==='wa'?'WhatsApp':'Call'}</a></div>`).join(''):'<p class="hint">কোনো number দেওয়া নেই। Students থেকে number যোগ করুন।</p>'}<div class="acts2"><button id="cl">বন্ধ করুন</button></div>`;
  $('#att').append(box);
@@ -300,7 +306,7 @@ async function moveClass(from,to,rename){
    ops.push(b=>b.set(D('attendance',x.month+'_'+to.replaceAll('/','-')),slim({cls:to,month:x.month,d:x.d||{},off:x.off||{}}),{merge:true}),b=>b.delete(d.ref))}}
  (await F.getDocsFromServer(C('staff'))).docs.forEach(d=>{const c=d.data().classes||[];if(c.includes(from))ops.push(b=>b.set(d.ref,{classes:[...new Set(c.flatMap(x=>x!==from?[x]:rename?[to]:[]))]},{merge:true}))});
  await chunks(ops);
- await saveSet({classes:set.classes.filter(c=>c!==from)});cls=set.classes[0]}
+ await saveSet({classes:set.classes.filter(c=>c!==from),...(to&&set.classFee?.[from]&&!set.classFee[to]?{classFee:{...set.classFee,[to]:set.classFee[from]}}:{})});cls=set.classes[0]}
 async function classPage(){
  const all=await load(),lost=[...new Set(all.map(s=>s.cls))].filter(c=>c&&!set.classes.includes(c)),names=[...set.classes,...lost];
  $('#m').innerHTML=`<div class="head"><h1>Class</h1><button id="back">ফিরে যান</button></div><div class="grid"><input id="nc" placeholder="নতুন class-এর নাম"><button class="p" id="addc">+ Class যোগ</button></div>${names.map((c,i)=>`<div class="row"><span><b>${e(c)}</b><br><small>${all.filter(s=>s.cls===c).length} জন${lost.includes(c)?' · list-এ নেই':''}</small></span><em class="acts">${i&&!lost.includes(c)?`<button data-up="${i}">↑</button> `:''}<button data-rn="${i}">নাম বদল</button> <button data-rm="${i}">মুছুন</button></em></div>`).join('')}<div id="mv"></div>`;
@@ -362,6 +368,7 @@ const paidOf=id=>paysOf(id).filter(p=>!p.void).reduce((a,p)=>a+p.amt,0);
 async function feePage(){
  cls=classes().includes(cls)?cls:classes()[0];
  await payWatch();const all=(await load()).filter(s=>!s.deleted);
+ if(admin)await applyClassFees(all);
  if(admin){const fix=PAY.map(p=>[p,all.find(s=>s.id===p.sid)]).filter(([p,s])=>s&&s.cls!==p.cls).slice(0,400);
   if(fix.length){const b=F.writeBatch(db);fix.forEach(([p,s])=>b.set(D('payments',p.id),{cls:s.cls},{merge:true}));commit(b)}}
  const rows=all.filter(s=>s.cls===cls).map(s=>({s,l:ledger(s,paidOf(s.id))})).filter(x=>isActive(x.s)||x.l.due);
@@ -401,23 +408,47 @@ async function feeCard(id,year){
  $$('[data-v]').forEach(btn=>btn.onclick=run(async ev=>{ev.stopPropagation();needNet();if(!confirm('এই জমা বাতিল করবেন? টাকাটা আবার বকেয়া হবে।'))return;
   const b=F.writeBatch(db);b.set(D('payments',btn.dataset.v),{void:true,voidAt:Date.now()},{merge:true});log(b,'জমা বাতিল',s.name,{pay:btn.dataset.v,docs:{}});await b.commit();await again()}));
  $$('[data-r]').forEach(x=>x.onclick=()=>{const p=PAY.find(y=>y.id===x.dataset.r);if(!p.void)receipt(s,p)});
- if($('#rem'))on('#rem',()=>waSheet(s,`আসসালামু আলাইকুম। ${s.name}-এর বেতন বাকি: ${l.items.filter(x=>x.left&&!x.future).map(x=>label(x.m)+' '+tk(x.left)).join(', ')}। মোট ${tk(l.due)}। — ${set.name}`))}
-function receipt(s,p){
+ if($('#rem'))on('#rem',()=>waSheet(s,msgOf('due',{'নাম':s.name,'ক্লাস':s.cls,'টাকা':tk(l.due),'মাস':l.items.filter(x=>x.left&&!x.future).map(x=>label(x.m)+' '+tk(x.left)).join(', ')})))}
+const fill=(t,v)=>t.replace(/\{([^{}]+)\}/g,(m,k)=>v[k]??m);
+const MSG={due:'আসসালামু আলাইকুম। {নাম}-এর বেতন বাকি: {মাস}। মোট {টাকা}। — {কোচিং}',absent:'আসসালামু আলাইকুম। {নাম} আজ {তারিখ}, {বার}, {কোচিং}-তে অনুপস্থিত ছিল। কারণটি জানালে ভালো হয়।'};
+const msgOf=(k,v)=>fill(set.msg?.[k]?.trim()||MSG[k],{'কোচিং':set.name,...v});
+async function applyClassFees(all){
+ const list=all.filter(s=>!s.deleted&&!s.own&&s.status!=='Left'&&num(set.classFee?.[s.cls])&&num(s.fee)!==num(set.classFee[s.cls])),cur=nowM();
+ for(let i=0;i<list.length;i+=400){const b=F.writeBatch(db);list.slice(i,i+400).forEach(s=>{const fee=String(num(set.classFee[s.cls]));
+  b.set(D('fees',s.id),{cls:s.cls,fee,...(num(s.fee)&&!s.was?.[cur]?{was:{[cur]:s.fee}}:{})},{merge:true});
+  if(num(s.fee))s.was={[cur]:s.fee,...s.was};s.fee=fee});commit(b)}
+ return list.length}
+function drawReceipt(s,p,logo){
+ const W=800,H=640+p.lines.length*92,c=document.createElement('canvas');c.width=W*2;c.height=H*2;const g=c.getContext('2d');g.scale(2,2);
+ const ink='#24302c',mut='#7b8782',green='#2f6f62',red='#a8503f';
+ const t=(v,x,y,size=22,color=ink,al='left',wt=400,max=W-112)=>{g.font=wt+' '+size+'px "Noto Sans Bengali",system-ui,sans-serif';g.fillStyle=color;g.textAlign=al;g.fillText(v,x,y,max)};
+ const line=y=>{g.fillStyle='#e6e9e4';g.fillRect(56,y,W-112,1)};
+ g.fillStyle='#fdfcf8';g.fillRect(0,0,W,H);g.fillStyle=green;g.fillRect(0,0,W,8);
+ g.globalCompositeOperation='multiply';if(logo)g.drawImage(logo,W/2-55,32,110,110);g.globalCompositeOperation='source-over';
+ t(set.name||'',W/2,178,34,ink,'center',600);t(set.address||'',W/2,210,18,mut,'center');t(set.phone||'',W/2,236,18,mut,'center');line(264);
+ t('রসিদ নং '+p.no,56,298,17,mut);t(new Date(p.at).toLocaleDateString('en-GB'),W-56,298,17,mut,'right');
+ t(s.name,56,344,28,ink,'left',600,430);t(s.cls,56,374,19,mut);t('জমা',W-56,330,17,mut,'right');t(tk(p.amt),W-56,374,36,green,'right',600,220);line(402);
+ p.lines.forEach((x,i)=>{const y=444+i*92;t(label(x.m),56,y,23,ink,'left',600);t('ছিল '+tk(x.was)+'  ·  কাটা '+tk(x.cut),56,y+30,18,mut);
+  t(x.left?'বাকি '+tk(x.left):'পরিশোধ ✓',W-56,y+14,21,x.left?red:green,'right');line(y+54)});
+ const y=444+p.lines.length*92;g.fillStyle='#eef3ef';g.fillRect(56,y,W-112,84);
+ t('মোট বকেয়া',80,y+52,22);t(tk(p.due),W-80,y+54,30,p.due?red:green,'right',600);
+ if(p.credit)t('অতিরিক্ত জমা '+tk(p.credit),W/2,y+116,18,green,'center');
+ t('ধন্যবাদ',W/2,H-40,19,mut,'center');return c}
+async function receipt(s,p){
  paint=()=>{};
- const date=new Date(p.at).toLocaleDateString('en-GB'),status=x=>x.left?'বাকি '+tk(x.left):'পরিশোধ';
- const head=[set.name,set.address,set.phone,'রসিদ নং '+p.no+', '+date,s.name+', '+s.cls,'জমা '+tk(p.amt)];
- const rows=p.lines.map(x=>[label(x.m),'ছিল '+tk(x.was)+', কাটা '+tk(x.cut),status(x)]),foot='মোট বকেয়া '+tk(p.due)+(p.credit?', অতিরিক্ত জমা '+tk(p.credit):'');
- $('#m').innerHTML=`<div id="fee"><button id="back">‹ ফিরে যান</button><div class="card" style="max-width:460px;margin-top:12px"><div style="text-align:center"><h1>${e(head[0])}</h1><small>${e(head[1])}<br>${e(head[2])}<br>${e(head[3])}</small></div><p><b>${e(head[4])}</b><br>${e(head[5])}</p>${rows.map(r=>`<div class="arow"><b>${e(r[0])}<br><small>${e(r[1])}</small></b><span>${e(r[2])}</span></div>`).join('')}<p><b>${e(foot)}</b></p></div><div class="acts2" style="justify-content:flex-start">${see('contacts')?'<button class="p" id="wa">WhatsApp-এ পাঠান</button>':''}<button id="png">ছবি নামান</button><button id="pr">Print / PDF</button></div></div>`;
+ const logo=await new Promise(ok=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='icon.png'});
+ try{await document.fonts.load('22px "Noto Sans Bengali"','অ')}catch{}
+ const c=drawReceipt(s,p,logo),blob=await new Promise(ok=>c.toBlob(ok,'image/png')),name='receipt-'+p.no+'.png',file=new File([blob],name,{type:'image/png'});
+ const phoneShare=/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare?.({files:[file]});
+ $('#m').innerHTML=`<div id="fee"><button id="back">‹ ফিরে যান</button><img alt="রসিদ" src="${c.toDataURL()}" style="display:block;width:100%;max-width:400px;margin:12px 0;border:1px solid #e6e9e4;border-radius:12px"><div class="acts2" style="justify-content:flex-start">${phoneShare||see('contacts')?'<button class="p" id="wa">WhatsApp-এ পাঠান</button>':''}<button id="png">ছবি নামান</button><button id="pr">Print / PDF</button></div></div>`;
  on('#back',()=>feeCard(s.id));on('#pr',()=>print());
- if($('#wa'))on('#wa',()=>waSheet(s,`আসসালামু আলাইকুম। ${s.name}-এর ${tk(p.amt)} বেতন জমা হয়েছে (রসিদ ${p.no}, ${date})।\n${p.lines.map(x=>label(x.m)+': কাটা '+tk(x.cut)+', '+status(x)).join('\n')}\n${foot}। — ${set.name}`));
- on('#png',()=>{const c=document.createElement('canvas'),W=720,H=360+rows.length*76;c.width=W;c.height=H;const g=c.getContext('2d'),t=(v,x,y,sz=24,al='left')=>{g.font=sz+'px "Noto Sans Bengali",sans-serif';g.textAlign=al;g.fillText(v,x,y,W-80)};
-  g.fillStyle='#fffefc';g.fillRect(0,0,W,H);g.fillStyle='#26302d';
-  head.forEach((v,i)=>t(v,i<4?W/2:40,[55,92,122,156,210,248][i],i?22:34,i<4?'center':'left'));
-  rows.forEach((r,i)=>{const y=305+i*76;t(r[0],40,y);t(r[1],40,y+30,19);t(r[2],W-40,y+14,24,'right');g.fillRect(40,y+46,W-80,1)});
-  t(foot,40,H-28,26);const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='receipt-'+p.no+'.png';a.click()})}
-function waSheet(s,text){
+ on('#png',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()});
+ if($('#wa'))$('#wa').onclick=()=>{if(phoneShare)navigator.share({files:[file]}).catch(()=>{});else waSheet(s,null,blob)}}
+function waSheet(s,text,img){
  const list=people(s,true),box=document.createElement('dialog');box.className='sheet';
- box.innerHTML=`<h1>কাকে পাঠাবেন?</h1><textarea rows="6"></textarea>${list.map(([k,n,v])=>`<div class="arow"><b>${e(k)}<br><small>${e(v)}</small></b><a class="btn wa" target="_blank" data-n="${n}">WhatsApp</a></div>`).join('')||'<p class="hint">কোনো number দেওয়া নেই।</p>'}<div class="acts2"><button>বন্ধ করুন</button></div>`;
- $('#fee').append(box);const msg=box.querySelector('textarea'),links=()=>box.querySelectorAll('[data-n]').forEach(a=>a.href=`https://wa.me/${a.dataset.n}?text=${encodeURIComponent(msg.value)}`);
- msg.value=text;msg.oninput=links;links();box.querySelector('button').onclick=()=>box.close();box.onclose=()=>box.remove();box.showModal()}
+ box.innerHTML=`<h1>কাকে পাঠাবেন?</h1>${img?'<p class="hint">Number-এ চাপলে রিসিটের ছবি copy হবে আর chat খুলবে। সেখানে Cmd+V (বা Ctrl+V) চেপে Enter দিন।</p>':'<textarea rows="6"></textarea>'}${list.map(([k,n,v])=>`<div class="arow"><b>${e(k)}<br><small>${e(v)}</small></b><a class="btn wa" target="_blank" data-n="${n}" href="https://wa.me/${n}">WhatsApp</a></div>`).join('')||'<p class="hint">কোনো number দেওয়া নেই।</p>'}<div class="acts2"><button>বন্ধ করুন</button></div>`;
+ $('#fee').append(box);const links=box.querySelectorAll('[data-n]');
+ if(img)links.forEach(a=>a.onclick=()=>{const fail=()=>alert('ছবি copy হয়নি। "ছবি নামান" দিয়ে নামিয়ে chat-এ যোগ করুন।');try{navigator.clipboard.write([new ClipboardItem({'image/png':img})]).catch(fail)}catch{fail()}});
+ else{const msg=box.querySelector('textarea'),set_=()=>links.forEach(a=>a.href=`https://wa.me/${a.dataset.n}?text=${encodeURIComponent(msg.value)}`);msg.value=text;msg.oninput=set_;set_()}
+ box.querySelector('button').onclick=()=>box.close();box.onclose=()=>box.remove();box.showModal()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
