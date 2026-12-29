@@ -9,11 +9,11 @@ const db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManage
 const D=(c,i)=>F.doc(db,c,i),C=c=>F.collection(db,c);
 const f=s=>s.split(',').map(x=>x.split(':'));
 const G={
-students:f('name:নাম,sid:Student ID,cls:Class,year:Academic year,roll:Roll,admit:ভর্তির তারিখ:date,rejoin:Rejoining timeline,gender:Gender'),
+students:f('name:নাম,sid:Student ID,cls:Class,year:Academic year,roll:Roll,admit:ভর্তির তারিখ:date,status:অবস্থা,rejoin:Rejoining timeline,gender:Gender'),
 contacts:f('phone:Student phone,wa:WhatsApp,fName:বাবার নাম,fPhone:বাবার mobile,mName:মায়ের নাম,mPhone:মায়ের mobile,gName:অন্য guardian,gPhone:Guardian mobile'),
 private:f('dob:জন্মতারিখ:date,religion:ধর্ম,brn:Birth registration,email:Gmail,fb:Facebook,addr:বর্তমান ঠিকানা,house:House/Holding,road:Road,paddr:স্থায়ী ঠিকানা,school:বর্তমান school,classTime:Class time,schoolYear:সাল,result:Result,pSchool:আগের school,pClassTime:আগের class time,pYear:আগের সাল,pResult:আগের result,fNid:বাবার NID,fJob:বাবার পেশা,mNid:মায়ের NID,mJob:মায়ের পেশা,gNid:Guardian NID,gJob:Guardian পেশা,refName:Referrer নাম,refPhone:Referrer mobile,refSid:Referrer ID,refRel:সম্পর্ক'),
 fees:f('fee:মাসিক বেতন:number')};
-const P={sv:'Student দেখা',se:'Student যোগ/বদল',pv:'Phone দেখা',fv:'বেতন দেখা',fe:'বেতন বদল',av:'Attendance (পরের ধাপে)',mv:'Exam mark (পরের ধাপে)',rp:'Report পাঠানো (পরের ধাপে)'};
+const P={sv:'Student দেখা',se:'Student যোগ/বদল',pv:'Phone দেখা',fv:'বেতন দেখা',fe:'বেতন বদল',av:'Attendance দেখা ও নেওয়া',mv:'Exam mark (পরের ধাপে)',rp:'Report পাঠানো (পরের ধাপে)'};
 let me,admin,set={name:'Sohag Academy',address:'Laki Bazar Mor, Enayetnagar, Narayanganj-1421',phone:'01744580583',classes:['Class 6','Class 7','Class 8','SSC Commerce','SSC Science','HSC 1st Year','HSC 2nd Year']};
 let cls,list=[],trash=false;
 const can=k=>admin||!!me.perms?.[k];
@@ -26,7 +26,7 @@ const commit=b=>{b.commit().catch(x=>alert('Save হয়নি: '+x.message))}
 
 function login(msg=''){document.body.className='auth';$('#nav').innerHTML='';$('#m').innerHTML=`<div class="box"><img src="icon.png" alt=""><h1>${e(set.name)}</h1><p>${e(msg||'আপনার account দিয়ে ঢুকুন')}</p><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button class="p" id="go">Login</button></div>`;
  on('#go',()=>A.signInWithEmailAndPassword(auth,$('#em').value.trim(),$('#pw').value))}
-const I={Dashboard:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',Students:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 4a4 4 0 010 7M22 21a7 7 0 00-4-6',Teacher:'M12 3l10 5-10 5L2 8zM6 11v5c3 3 9 3 12 0v-5',History:'M3 12a9 9 0 103-7L3 8M3 3v5h5M12 7v5l3 2',Settings:'M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M7 16v4',Logout:'M9 4H5v16h4M15 8l4 4-4 4M19 12H9'};
+const I={Dashboard:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',Students:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 4a4 4 0 010 7M22 21a7 7 0 00-4-6',Attendance:'M5 5h14v16H5zM9 3v4M15 3v4M9 14l2 2 4-4',Teacher:'M12 3l10 5-10 5L2 8zM6 11v5c3 3 9 3 12 0v-5',History:'M3 12a9 9 0 103-7L3 8M3 3v5h5M12 7v5l3 2',Settings:'M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M7 16v4',Logout:'M9 4H5v16h4M15 8l4 4-4 4M19 12H9'};
 A.onAuthStateChanged(auth,run(async u=>{
  if(!u)return login();
  admin=u.email===ADMIN_EMAIL.toLowerCase();
@@ -35,11 +35,11 @@ A.onAuthStateChanged(auth,run(async u=>{
  const sr=D('meta','settings'),s=await F.getDocFromCache(sr).catch(()=>F.getDoc(sr));if(s.exists())set={...set,...s.data()};
  F.getDoc(sr).then(n=>{if(n.exists()){set={...set,...n.data()};$('#h').textContent=set.name}}).catch(()=>{});
  $('#h').textContent=set.name;
- const tabs=[['Dashboard',dashboard],['Students',students],...(admin?[['Teacher',staffPage],['History',historyPage],['Settings',settings]]:[]),['Logout',async()=>{await A.signOut(auth);location.reload()}]];
+ const tabs=[['Dashboard',dashboard],['Students',students],...(can('av')?[['Attendance',attendance]]:[]),...(admin?[['Teacher',staffPage],['History',historyPage],['Settings',settings]]:[]),['Logout',async()=>{await A.signOut(auth);location.reload()}]];
  document.body.className='';
  $('#nav').innerHTML=tabs.map((t,i)=>`<button data-t="${i}"><svg viewBox="0 0 24 24"><path d="${I[t[0]]}"/></svg>${t[0]}</button>`).join('');
  const mark=i=>$$('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t==i));mark(0);
- $$('[data-t]').forEach(b=>b.onclick=run(()=>{mark(b.dataset.t);return tabs[b.dataset.t][1]()}));
+ $$('[data-t]').forEach(b=>b.onclick=run(()=>{if(!leave())return;stop?.();mark(b.dataset.t);return tabs[b.dataset.t][1]()}));
  cls=classes()[0];await dashboard();
  if(admin&&Date.now()-(+localStorage.getItem('bk')||0)>7*864e5)$('#m').insertAdjacentHTML('afterbegin','<div class="note">এই device থেকে সাম্প্রতিক backup নেই। Settings থেকে download করুন।</div>')}));
 
@@ -52,7 +52,7 @@ async function load(c){await watch();const m={};
  return Object.values(m).filter(s=>s.name).sort((a,b)=>(+a.roll||999)-(+b.roll||999)||a.name.localeCompare(b.name))}
 
 async function dashboard(){
- const all=can('sv')?(await load()).filter(s=>!s.deleted):[],n=classes().map(c=>[c,all.filter(s=>s.cls===c).length]),mx=Math.max(1,...n.map(x=>x[1])),h=new Date().getHours();
+ const all=can('sv')?(await load()).filter(s=>!s.deleted&&isActive(s)):[],n=classes().map(c=>[c,all.filter(s=>s.cls===c).length]),mx=Math.max(1,...n.map(x=>x[1])),h=new Date().getHours();
  $('#m').innerHTML=`<div class="head"><h1>Dashboard</h1></div><div class="hero"><h1>${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}, ${e(me.name)}</h1><p>${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</p></div><div class="grid" id="stats"><div class="card stat"><small>Active students</small><b>${all.length}</b></div><div class="card stat"><small>Classes</small><b>${classes().length}</b></div></div><div class="card"><h3>Students by class</h3>${n.map(([c,v])=>`<div class="bar"><span>${e(c)}</span><i style="width:${v/mx*55}%"></i><b>${v}</b></div>`).join('')}</div>`;
  paint=()=>{if($('#stats'))dashboard()}}
 const contact=s=>{let d=String(s.wa||s.phone||s.fPhone||s.gPhone||'').replace(/\D/g,'');if(!d)return'';if(d[0]==='0')d='88'+d;return `<em class="acts"><a class="btn call" href="tel:+${d}">Call</a> <a class="btn wa" target="_blank" href="https://wa.me/${d}">WhatsApp</a></em>`};
@@ -61,7 +61,7 @@ async function students(){
  list=await load(cls);
  $('#m').innerHTML=`<div class="head"><h1>${trash?'Trash':'Students'}</h1>${can('se')&&!trash?'<button class="p" id="add">+ নতুন student</button>':''}</div><div class="tabs">${classes().map(c=>`<button data-c="${e(c)}" class="${c===cls?'on':''}">${e(c)}</button>`).join('')}</div><input id="q" placeholder="নাম বা ID দিয়ে খুঁজুন"><div id="l"></div>${admin?`<p><button id="tr">${trash?'← Student list':'Trash দেখুন'}</button></p>`:''}`;
  const draw=()=>{const q=$('#q').value.toLowerCase(),r=list.filter(s=>!!s.deleted===trash&&(s.name+s.sid).toLowerCase().includes(q));
-  $('#l').innerHTML=r.length?`<h3>${r.length} জন</h3><div class="wrap">`+r.map(s=>`<div class="row" data-i="${s.id}"><span class="roll" style="flex:none">${e(s.roll)}</span>${s.photo?`<img class="av" src="${s.photo}" loading="lazy" alt="">`:`<i class="av">${e(s.name[0])}</i>`}<span><b>${e(s.name)}</b><br><small>${e(s.sid)}</small></span>${contact(s)}</div>`).join('')+'</div>':`<h3></h3><div class="empty"><b>${trash?'Trash খালি':'কোনো student নেই'}</b>${trash?'':'নতুন student যোগ করুন, বা Settings থেকে পুরনো data আনুন।'}</div>`;
+  $('#l').innerHTML=r.length?`<h3>${r.length} জন</h3><div class="wrap">`+r.map(s=>`<div class="row" data-i="${s.id}"><span class="roll" style="flex:none">${e(s.roll)}</span>${s.photo?`<img class="av" src="${s.photo}" loading="lazy" alt="">`:`<i class="av">${e(s.name[0])}</i>`}<span><b>${e(s.name)}</b><br><small>${e(s.sid)}${isActive(s)?'':' · '+e(s.status)}</small></span>${contact(s)}</div>`).join('')+'</div>':`<h3></h3><div class="empty"><b>${trash?'Trash খালি':'কোনো student নেই'}</b>${trash?'':'নতুন student যোগ করুন, বা Settings থেকে পুরনো data আনুন।'}</div>`;
   $$('[data-i]').forEach(x=>x.onclick=ev=>{if(!ev.target.closest('a'))form(list.find(s=>s.id===x.dataset.i))})};
  $('#q').oninput=draw;draw();
  paint=async()=>{if($('#l')){list=await load(cls);if($('#l'))draw()}};
@@ -74,7 +74,7 @@ function log(b,action,name,before){b.set(F.doc(C('history')),{at:Date.now(),by:a
 
 function form(s){
  const field=(g,[k,l,t])=>{const dis=!write(g)||(k==='cls'&&s.id&&!admin)?'disabled':'';
-  return `<label>${l}${k==='cls'?`<select data-k="cls" ${dis}>${classes().map(c=>`<option ${c===s.cls?'selected':''}>${e(c)}</option>`).join('')}</select>`:`<input data-k="${k}" type="${t||'text'}" value="${e(s[k])}" ${dis}>`}</label>`};
+  return `<label>${l}${k==='status'?`<select data-k="status" ${dis}>${['Active','Inactive','Left'].map(o=>`<option ${o===s.status?'selected':''}>${o}</option>`).join('')}</select>`:k==='cls'?`<select data-k="cls" ${dis}>${classes().map(c=>`<option ${c===s.cls?'selected':''}>${e(c)}</option>`).join('')}</select>`:`<input data-k="${k}" type="${t||'text'}" value="${e(s[k])}" ${dis}>`}</label>`};
  $('#m').innerHTML=Object.entries(G).filter(([g])=>see(g)).map(([g,fs])=>`<h3>${{students:'Student',contacts:'যোগাযোগ',private:'বিস্তারিত',fees:'বেতন'}[g]}</h3><div class="grid">${fs.map(x=>field(g,x)).join('')}</div>`).join('')+(write('students')?'<label>ছবি<input id="ph" type="file" accept="image/*"></label>':'')+`<div class="grid">${Object.keys(G).some(write)?'<button class="p" id="save">Save</button>':''}<button id="back">ফিরে যান</button>${admin&&s.id?`<button id="del">${s.deleted?'ফিরিয়ে আনুন':'Trash-এ দিন'}</button>`:''}</div>`;
  on('#back',students);
  if($('#save'))on('#save',async()=>{
@@ -94,6 +94,7 @@ async function historyPage(){
  const h=(await F.getDocs(F.query(C('history'),F.orderBy('at','desc'),F.limit(50)))).docs.map(d=>d.data());
  $('#m').innerHTML='<h3>শেষ ৫০টা বদল</h3>'+h.map((x,i)=>`<div class="row"><span><b>${e(x.name)}</b> (${e(x.action)})<br><small>${e(x.who)}, ${new Date(x.at).toLocaleString()}</small></span><button data-u="${i}">Undo</button></div>`).join('');
  $$('[data-u]').forEach(btn=>btn.onclick=run(async()=>{const x=h[btn.dataset.u];if(!confirm(x.name+' এর এই বদল ফিরিয়ে নেবেন?'))return;
+  if(x.before.att){const b=F.writeBatch(db);b.set(D('attendance',x.before.id),slim(x.before.att),{merge:true});log(b,'Undo',x.name,{id:x.before.id,docs:{}});commit(b);return alert('ফিরিয়ে নেওয়া হলো')}
   const b=F.writeBatch(db),{id,docs}=x.before;
   for(const g in docs){if(docs[g])b.set(D(g,id),docs[g]);else if(g==='students')b.set(D(g,id),{deleted:true},{merge:true})}
   log(b,'Undo',x.name,{id,docs:{}});await commit(b);alert('ফিরিয়ে নেওয়া হলো')}))}
@@ -114,13 +115,13 @@ function settings(){
  $('#rs').onchange=run(async ev=>restore(JSON.parse(await ev.target.files[0].text())));
  on('#save',async()=>{set={name:$('#name').value,address:$('#address').value,phone:$('#phone').value,classes:$('#cl').value.split(',').map(x=>x.trim()).filter(Boolean)};await F.setDoc(D('meta','settings'),set);$('#h').textContent=set.name;cls=set.classes[0];alert('Save হলো')});
  $('#imp').onchange=run(async ev=>importOld(JSON.parse(await ev.target.files[0].text())));
- on('#bk',async()=>{const out={};for(const c of [...Object.keys(G),'staff','meta','history'])out[c]=(await F.getDocs(C(c))).docs.map(d=>({id:d.id,...d.data()}));
+ on('#bk',async()=>{const out={};for(const c of [...Object.keys(G),'attendance','staff','meta','history'])out[c]=(await F.getDocs(C(c))).docs.map(d=>({id:d.id,...d.data()}));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='sohag-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();localStorage.setItem('bk',Date.now())})}
 
 async function restore(d){
  if(!d.students||!d.meta)return alert('এটা এই app-এর backup file না');
  if(!confirm('Backup-এর data বর্তমান data-র উপর বসবে। চালিয়ে যাবেন?'))return;
- const all=[...Object.keys(G),'staff','meta','history'].flatMap(c=>(d[c]||[]).map(x=>[c,x]));
+ const all=[...Object.keys(G),'attendance','staff','meta','history'].flatMap(c=>(d[c]||[]).map(x=>[c,x]));
  for(let i=0;i<all.length;i+=50){const b=F.writeBatch(db);for(const [c,{id,...v}] of all.slice(i,i+50))b.set(D(c,id),v);await b.commit()}
  alert('ফিরিয়ে আনা হলো')}
 async function importOld(d){
@@ -139,4 +140,66 @@ async function importOld(d){
    for(const g in G){const x={cls:c};G[g].forEach(([k])=>{if(k!=='cls')x[k]=String(m?.[k]||r[k]||'')});if(g==='students'){x.photo=m?.photo||'';x.deleted=!!m?.deleted}b.set(D(g,id),x,{merge:true})}}
   await b.commit()}
  set.classes=[...new Set([...set.classes,...found])];await F.setDoc(D('meta','settings'),set);alert('আনা হলো')}
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const slim=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>typeof v!=='object'||Object.keys(v).length));
+const isActive=s=>!s.status||s.status==='Active';
+const M={P:'উপস্থিত',A:'অনুপস্থিত',L:'দেরি',E:'ছুটি'};
+let aView='day',aDate,aMonth,brush='P',dirty=false,stop;
+const leave=()=>{if(dirty&&!confirm('Save না করা attendance আছে। বাদ দিয়ে যাবেন?'))return false;dirty=false;return true};
+onbeforeunload=ev=>{if(dirty)ev.preventDefault()};
+async function attendance(){
+ stop?.();dirty=false;
+ if(!can('av')||!can('sv')||!classes().length){$('#m').textContent='Attendance-এর access নেই। Admin-কে "Student দেখা", "Attendance" আর class চালু করতে বলুন।';return}
+ cls=classes().includes(cls)?cls:classes()[0];
+ const today=iso(new Date());aDate||=today;aMonth||=today.slice(0,7);
+ const day=aView==='day',month=day?aDate.slice(0,7):aMonth,id=month+'_'+cls.replaceAll('/','-'),days=new Date(+month.slice(0,4),+month.slice(5),0).getDate();
+ let saved={d:{},off:{}},pd={},po={},ready=false,missing=false,studs=[];
+ $('#m').innerHTML=`<div id="att"><div class="head"><h1>Attendance</h1><span id="net"></span></div><div class="tabs"><button data-v="day" class="${day?'on':''}">দৈনিক</button><button data-v="month" class="${day?'':'on'}">মাসের খাতা</button></div><div class="tabs">${classes().map(c=>`<button data-c="${e(c)}" class="${c===cls?'on':''}">${e(c)}</button>`).join('')}</div><div class="pick"><button data-s="-1">‹</button><input id="when" type="${day?'date':'month'}" value="${day?aDate:aMonth}" max="${day?today:today.slice(0,7)}"><button data-s="1">›</button></div><div id="body">খুলছে…</div></div>`;
+ const go=fn=>run(()=>{if(!leave()){$('#when').value=day?aDate:aMonth;return}fn();return attendance()});
+ $$('[data-v]').forEach(b=>b.onclick=go(()=>aView=b.dataset.v));
+ $$('[data-c]').forEach(b=>b.onclick=go(()=>cls=b.dataset.c));
+ const move=v=>{if(!v||v>(day?today:today.slice(0,7)))return;day?aDate=v:aMonth=v};
+ $('#when').onchange=ev=>go(()=>move(ev.target.value))();
+ $$('[data-s]').forEach(b=>b.onclick=go(()=>{const d=new Date((day?aDate:aMonth+'-01')+'T12:00');day?d.setDate(d.getDate()+ +b.dataset.s):d.setMonth(d.getMonth()+ +b.dataset.s);move(day?iso(d):iso(d).slice(0,7))}));
+ const val=(s,n)=>pd[s]?.[n]??saved.d?.[s]?.[n]??'';
+ const off=n=>po[n]??saved.off?.[n]??false;
+ const put=(s,n,v)=>{(pd[s]??={})[n]=v;dirty=true};
+ const save=run(async()=>{
+  if(!dirty)return alert('নতুন কোনো বদল নেই');
+  const before={cls,month,d:{},off:{}};
+  for(const s in pd)for(const n in pd[s])(before.d[s]??={})[n]=saved.d?.[s]?.[n]??'';
+  for(const n in po)before.off[n]=saved.off?.[n]??false;
+  const b=F.writeBatch(db);b.set(D('attendance',id),slim({cls,month,d:pd,off:po}),{merge:true});
+  log(b,'Attendance',cls+', '+(day?aDate:aMonth),{id,att:before,docs:{}});
+  pd={};po={};dirty=false;commit(b);draw();alert('Save হলো')});
+ const dayView=()=>{
+  const n=+aDate.slice(8),list=studs.filter(s=>isActive(s)||val(s.id,n));
+  if(!list.length)return $('#body').innerHTML='<div class="empty"><b>কোনো active student নেই</b></div>';
+  const mark=s=>val(s.id,n)||'P',count=Object.keys(M).map(k=>`${M[k]} ${list.filter(s=>mark(s)===k).length}`).join(', ');
+  const done=list.every(s=>val(s.id,n)&&!pd[s.id]?.[n]);
+  const fri=new Date(aDate+'T12:00').getDay()===5?'আজ শুক্রবার। ':'';
+  $('#body').innerHTML=off(n)?`<div class="empty"><b>এই দিনে class হয়নি</b>${po[n]===undefined?'':'Save করা বাকি'}</div><div class="acts2"><button id="off">class হয়েছিল</button><button class="p" id="sv">Save করুন</button></div>`
+  :`<p class="hint">${fri}${done?'Save করা আছে।':'এখনো Save হয়নি। সবাই Present ধরা আছে, যারা আলাদা শুধু তাদের বদলান।'}<br>${Object.entries(M).map(([k,v])=>k+' '+v).join(', ')}</p><div class="wrap">${list.map(s=>`<div class="arow"><span class="roll">${e(s.roll)}</span><b>${e(s.name)}</b><span class="seg">${Object.keys(M).map(k=>`<button data-m="${k}" data-id="${s.id}" class="${mark(s)===k?k:''}">${k}</button>`).join('')}</span></div>`).join('')}</div><p class="hint">${count}</p><div class="acts2"><button id="off">class হয়নি</button><button class="p" id="sv">Attendance Save করুন</button></div>`;
+  $$('[data-m]').forEach(b=>b.onclick=()=>{put(b.dataset.id,n,b.dataset.m);draw()});
+  $('#off').onclick=()=>{po[n]=!off(n);dirty=true;draw()};
+  $('#sv').onclick=ev=>{if(!off(n))list.forEach(s=>{if(!val(s.id,n)||pd[s.id]?.[n])put(s.id,n,mark(s))});return save(ev)}};
+ const monthView=()=>{
+  const list=studs.filter(s=>isActive(s)||Object.values(saved.d?.[s.id]||{}).some(Boolean)),nums=Array.from({length:days},(_,i)=>i+1);
+  const future=n=>month+'-'+String(n).padStart(2,'0')>today,fri=n=>new Date(`${month}-${String(n).padStart(2,'0')}T12:00`).getDay()===5?'fri':'';
+  const x=$('#grid')?.scrollLeft||0;
+  $('#body').innerHTML=`<div class="tabs">${[...Object.entries(M),['off','class হয়নি'],['x','মুছুন']].map(([k,v])=>`<button data-b="${k}" class="${brush===k?'on':''}">${k.length===1&&k!=='x'?k+' ':''}${v}</button>`).join('')}</div><p class="hint">একটা চিহ্ন বেছে ঘরে চাপুন। তারিখে চাপলে ওই দিনের ফাঁকা ঘর ভরবে।</p><div class="wrap" id="grid"><table><tr><th>নাম</th>${nums.map(n=>`<th class="${fri(n)}" data-h="${n}">${n}</th>`).join('')}<th>মোট</th></tr>${list.map(s=>{let p=0,t=0;const cells=nums.map(n=>{const v=val(s.id,n),o=off(n);if(!o&&v){t++;if(v==='P'||v==='L')p++}return `<td class="${o?fri(n):v||fri(n)}" data-n="${n}" data-id="${s.id}">${o?'—':v}</td>`}).join('');return `<tr><th>${e(s.roll)}. ${e(s.name)}</th>${cells}<td>${p}/${t}</td></tr>`}).join('')}</table></div><div class="acts2"><button class="p" id="sv">Save করুন</button></div>`;
+  $('#grid').scrollLeft=x;
+  $$('[data-b]').forEach(b=>b.onclick=()=>{brush=b.dataset.b;draw()});
+  const tap=(n,ids,fill)=>{if(future(n))return;
+   if(brush==='off'){po[n]=!off(n);dirty=true}
+   else{if(off(n)){po[n]=false;dirty=true}ids.forEach(s=>{if(brush==='x')put(s,n,'');else if(!fill||!val(s,n))put(s,n,brush)})}
+   draw()};
+  $$('[data-h]').forEach(h=>h.onclick=()=>{const n=+h.dataset.h;if(brush==='x'&&!confirm(n+' তারিখের সবার চিহ্ন মুছবেন?'))return;tap(n,list.filter(isActive).map(s=>s.id),true)});
+  $$('[data-n]').forEach(c=>c.onclick=()=>tap(+c.dataset.n,[c.dataset.id]));
+  $('#sv').onclick=save};
+ const draw=()=>{if($('#att')&&ready){day?dayView():monthView();$('#net').innerHTML=`<small class="hint">${missing?'Offline: আগের data এই device-এ নাও থাকতে পারে':navigator.onLine?'':'Offline, পরে sync হবে'}</small>`}};
+ const fetchStudents=async()=>{studs=(await load(cls)).filter(s=>!s.deleted)};
+ await fetchStudents();
+ paint=async()=>{if($('#att')){await fetchStudents();draw()}};
+ stop=F.onSnapshot(D('attendance',id),{includeMetadataChanges:true},s=>{saved=s.data()||{d:{},off:{}};missing=!s.exists()&&s.metadata.fromCache;ready=true;draw()},x=>{$('#body').textContent='Attendance আনা যায়নি: '+x.message})}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
