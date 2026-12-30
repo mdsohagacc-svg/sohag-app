@@ -13,7 +13,7 @@ students:f('name:নাম,sid:Student ID,cls:Class,year:Academic year,roll:Roll
 contacts:f('phone:Student phone,wa:WhatsApp,fName:বাবার নাম,fPhone:বাবার mobile,mName:মায়ের নাম,mPhone:মায়ের mobile,gName:অন্য guardian,gPhone:Guardian mobile'),
 private:f('dob:জন্মতারিখ:date,religion:ধর্ম,brn:Birth registration,email:Gmail,fb:Facebook,addr:বর্তমান ঠিকানা,house:House/Holding,road:Road,paddr:স্থায়ী ঠিকানা,school:বর্তমান school,classTime:Class time,schoolYear:সাল,result:Result,pSchool:আগের school,pClassTime:আগের class time,pYear:আগের সাল,pResult:আগের result,fNid:বাবার NID,fJob:বাবার পেশা,mNid:মায়ের NID,mJob:মায়ের পেশা,gNid:Guardian NID,gJob:Guardian পেশা,refName:Referrer নাম,refPhone:Referrer mobile,refSid:Referrer ID,refRel:সম্পর্ক'),
 fees:f('fee:মাসিক বেতন:number')};
-const P={sv:'Student দেখা',se:'Student যোগ/বদল',pv:'Phone দেখা',fv:'বেতন দেখা',fc:'টাকা নেওয়া',fe:'বেতন বদল',av:'Attendance দেখা ও নেওয়া',mv:'Exam (তৈরি, mark, মোছা)',rp:'Report পাঠানো'};
+const P={sv:'Student দেখা',se:'Student যোগ/বদল',pv:'Phone দেখা',fv:'বেতন দেখা',fc:'টাকা নেওয়া',fe:'বেতন বদল',av:'Attendance দেখা ও নেওয়া',mv:'Exam (তৈরি, mark, মোছা)',rp:'Report পাঠানো',hv:'History দেখা (শুধু দেখা, Undo নয়)'};
 let me,admin,set={name:'Sohag Academy',address:'Laki Bazar Mor, Enayetnagar, Narayanganj-1421',phone:'01744580583',feeStart:'2027-02',card:false,classes:['Class 6','Class 7','Class 8','SSC Commerce','SSC Science','HSC 1st Year','HSC 2nd Year']};
 let cls,list=[],trash=false;
 const can=k=>admin||!!me.perms?.[k];
@@ -36,11 +36,11 @@ A.onAuthStateChanged(auth,run(async u=>{
  const sr=D('meta','settings'),s=await F.getDocFromCache(sr).catch(()=>F.getDoc(sr));if(s.exists())set={...set,...s.data()};
  F.getDoc(sr).then(n=>{if(n.exists()){set={...set,...n.data()};$('#h').textContent=set.name}}).catch(()=>{});
  $('#h').textContent=set.name;
- const tabs=[['Dashboard',dashboard],['Students',students],...(can('av')?[['Attendance',attendance]]:[]),...(can('fv')&&can('sv')?[['বেতন',feePage]]:[]),...(can('mv')&&can('sv')?[['Exam',examPage]]:[]),...(admin?[['Teacher',staffPage],['History',historyPage],['Settings',settings]]:[]),['Logout',async()=>{await A.signOut(auth);location.reload()}]];
+ const tabs=[['Dashboard',dashboard],['Students',students],...(can('av')?[['Attendance',attendance]]:[]),...(can('fv')&&can('sv')?[['বেতন',feePage]]:[]),...(can('mv')&&can('sv')?[['Exam',examPage]]:[]),...(admin?[['Teacher',staffPage]]:[]),...(admin||can('hv')?[['History',historyPage]]:[]),...(admin?[['Settings',settings]]:[]),['Logout']];
  document.body.className='';
  $('#nav').innerHTML=tabs.map((t,i)=>`<button data-t="${i}"><svg viewBox="0 0 24 24"><path d="${I[t[0]]}"/></svg>${t[0]}</button>`).join('');
  const mark=i=>$$('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t==i));mark(0);
- $$('[data-t]').forEach(b=>b.onclick=run(()=>{if(!leave())return;stop?.();mark(b.dataset.t);return tabs[b.dataset.t][1]()}));
+ $$('[data-t]').forEach(b=>b.onclick=run(()=>{if(tabs[b.dataset.t][0]==='Logout')return ask('আবার ঢুকতে email আর password লাগবে।',async()=>{await A.signOut(auth);location.reload()});if(!leave())return;stop?.();mark(b.dataset.t);return tabs[b.dataset.t][1]()}));
  cls=classes()[0];await dashboard();
  if(admin&&Date.now()-(+localStorage.getItem('bk')||0)>7*864e5)$('#m').insertAdjacentHTML('afterbegin','<div class="note">এই device থেকে সাম্প্রতিক backup নেই। Settings থেকে download করুন।</div>')}));
 
@@ -71,7 +71,7 @@ async function students(){
  if($('#tr'))on('#tr',()=>{trash=!trash;return students()})}
 
 const shrink=file=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),k=240/Math.max(i.width,i.height);c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.7))};i.onerror=no;i.src=URL.createObjectURL(file)});
-function log(b,action,name,before){b.set(F.doc(C('history')),{at:Date.now(),by:auth.currentUser.uid,who:me.name,action,name,before})}
+function log(b,action,name,before){b.set(F.doc(C('activity')),{at:Date.now(),by:auth.currentUser.uid,who:me.name,action,name});b.set(F.doc(C('history')),{at:Date.now(),by:auth.currentUser.uid,who:me.name,action,name,before})}
 
 function form(s){
  const field=(g,[k,l,t])=>{const dis=k==='sid'||!write(g)||(k==='cls'&&s.id&&!admin)?'disabled':'';
@@ -94,6 +94,8 @@ function form(s){
  if($('#del'))on('#del',async()=>{const b=F.writeBatch(db);b.set(D('students',s.id),{deleted:!s.deleted},{merge:true});log(b,s.deleted?'ফেরত':'Trash',s.name,{id:s.id,docs:{students:s.raw.students}});await commit(b);await students()})}
 
 async function historyPage(){
+ if(!admin){const l=(await F.getDocs(F.query(C('activity'),F.orderBy('at','desc'),F.limit(50)))).docs.map(d=>d.data());
+  $('#m').innerHTML='<h3>শেষ ৫০টা বদল (শুধু দেখা)</h3>'+(l.map(x=>`<div class="row"><span><b>${e(x.name)}</b> (${e(x.action)})<br><small>${e(x.who)}, ${new Date(x.at).toLocaleString()}</small></span></div>`).join('')||'<p class="hint">এখনো কিছু নেই</p>');return}
  const h=(await F.getDocs(F.query(C('history'),F.orderBy('at','desc'),F.limit(50)))).docs.map(d=>d.data());
  $('#m').innerHTML='<h3>শেষ ৫০টা বদল</h3>'+h.map((x,i)=>`<div class="row"><span><b>${e(x.name)}</b> (${e(x.action)})<br><small>${e(x.who)}, ${new Date(x.at).toLocaleString()}</small></span>${x.before.pay?'':`<button data-u="${i}">Undo</button>`}</div>`).join('');
  $$('[data-u]').forEach(btn=>btn.onclick=run(async()=>{const x=h[btn.dataset.u];if(!confirm(x.name+' এর এই বদল ফিরিয়ে নেবেন?'))return;
@@ -118,6 +120,7 @@ async function staffPage(){
 
 function settings(){
  $('#m').innerHTML=`<div class="grid">${f('name:Coaching নাম,address:ঠিকানা,phone:Phone').map(([k,l])=>`<label>${l}<input id="${k}" value="${e(set[k])}"></label>`).join('')}<button class="p" id="save">Save</button></div><h3>বেতন</h3><label>হিসাব শুরুর মাস<input id="fs" type="month" value="${e(set.feeStart)}"></label><label><input id="cd" type="checkbox" ${set.card?'checked':''}> Card system (আগের মাসেই পরের মাসের বেতন)</label>${set.classes.map(c=>`<label>${e(c)}-এর বেতন<input data-cf="${e(c)}" inputmode="numeric" value="${e(set.classFee?.[c]||'')}"></label>`).join('')}<h3>WhatsApp message</h3><p class="hint">যেখানে যা বসবে: {নাম} {ক্লাস} {টাকা} {মাস} {তারিখ} {বার} {কোচিং}। বেতন চাওয়ায় {মাস} {টাকা}, অনুপস্থিতিতে {তারিখ} {বার}।</p><label>বেতন চাওয়া<textarea data-msg="due" rows="4">${e(set.msg?.due||MSG.due)}</textarea></label><label>অনুপস্থিত<textarea data-msg="absent" rows="4">${e(set.msg?.absent||MSG.absent)}</textarea></label><h3>Student login</h3><p class="hint">Class-এ ৪ সংখ্যার PIN দিলে সেই class-এর student ID + PIN দিয়ে result দেখতে পারবে। খালি রাখলে বন্ধ।</p>${set.classes.map(c=>`<label>${e(c)}-এর PIN<input data-pin="${e(c)}" inputmode="numeric" maxlength="4" value="${e(set.pin?.[c]||'')}"></label>`).join('')}${set.classes.map(c=>`<label>${e(c)}-এর ID code<input data-code="${e(c)}" maxlength="3" value="${e(codeOf(c))}"></label>`).join('')}<p><button id="nid">${set.sidDone?'Student ID দেওয়া হয়ে গেছে':'সবাইকে class অনুযায়ী ID দিন'}</button></p><h3>Class</h3><button id="cm">Class যোগ / নাম বদল / মুছুন</button> <button id="ug">পরের ক্লাসে তুলুন</button><h3>Student data file আনুন</h3><input type="file" id="imp" accept=".json"><h3>Backup</h3><button id="bk">Backup download</button><h3>Backup থেকে ফিরিয়ে আনুন</h3><input type="file" id="rs" accept=".json">`;
+ fold();
  $('#rs').onchange=run(async ev=>restore(JSON.parse(await ev.target.files[0].text())));
  on('#save',async()=>{set={...set,name:$('#name').value,address:$('#address').value,phone:$('#phone').value};await F.setDoc(D('meta','settings'),set);$('#h').textContent=set.name;alert('Save হলো')});
  $('#fs').onchange=run(async ev=>{if(ev.target.value)await saveSet({feeStart:ev.target.value})});$('#cd').onchange=run(ev=>saveSet({card:ev.target.checked}));
@@ -129,13 +132,13 @@ function settings(){
  on('#cm',classPage);on('#ug',upgradePage);
  $('#imp').onchange=run(async ev=>importOld(JSON.parse(await ev.target.files[0].text())));
  on('#bk',backup);on('#nid',newIds);$$('[data-code]').forEach(x=>x.onchange=run(()=>setCode(x.dataset.code,x)));$$('[data-pin]').forEach(x=>x.onchange=run(()=>setPin(x.dataset.pin,x)))}
-async function backup(){const out={};for(const c of [...Object.keys(G),'attendance','payments','exams','board','staff','meta','history'])out[c]=(await F.getDocs(C(c))).docs.map(d=>({id:d.id,...d.data()}));
+async function backup(){const out={};for(const c of [...Object.keys(G),'attendance','payments','exams','board','staff','meta','history','activity'])out[c]=(await F.getDocs(C(c))).docs.map(d=>({id:d.id,...d.data()}));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='sohag-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();localStorage.setItem('bk',Date.now())}
 
 async function restore(d){
  if(!d.students||!d.meta)return alert('এটা এই app-এর backup file না');
  if(!confirm('Backup-এর data বর্তমান data-র উপর বসবে। চালিয়ে যাবেন?'))return;
- const all=[...Object.keys(G),'attendance','payments','exams','board','staff','meta','history'].flatMap(c=>(d[c]||[]).map(x=>[c,x]));
+ const all=[...Object.keys(G),'attendance','payments','exams','board','staff','meta','history','activity'].flatMap(c=>(d[c]||[]).map(x=>[c,x]));
  for(let i=0;i<all.length;i+=50){const b=F.writeBatch(db);for(const [c,{id,...v}] of all.slice(i,i+50))b.set(D(c,id),v);await b.commit()}
  alert('ফিরিয়ে আনা হলো')}
 async function importOld(d){
@@ -618,6 +621,16 @@ async function showResult(sid,pin){
  try{localStorage.setItem('sa-stu',JSON.stringify({sid,pin}))}catch{}
  const d=bd.data(),list=Object.values(d.exams||{}).sort((a,b)=>b.date.localeCompare(a.date));
  $('#m').innerHTML=`<div class="head"><div><h1>Merit list</h1><small>${e(d.cls)} · ${e(sid)}</small></div><button id="out">বের হন</button></div>${list.length?`<select id="ex">${list.map((x,i)=>`<option value="${i}">${e(x.name)}, ${e(x.date)} (মোট ${x.full})</option>`).join('')}</select><div id="rows" style="margin-top:12px"></div>`:'<div class="empty">এখনো কোনো result publish হয়নি।</div>'}`;
- on('#out',()=>{try{localStorage.removeItem('sa-stu')}catch{}studentLogin()});
+ on('#out',()=>ask('আবার ঢুকতে ID আর PIN লাগবে।',()=>{try{localStorage.removeItem('sa-stu')}catch{}studentLogin()}));
  const draw=i=>{const x=list[i];$('#rows').innerHTML=x.rows.map(r=>`<div class="card" style="padding:12px 14px;margin-bottom:8px;${r.sid===sid?'background:var(--soft);border-color:var(--acc)':''}"><div style="display:flex;gap:10px"><b>${bn(r.rank)}.</b><span style="flex:1"><b>${e(r.name)}</b>${r.sid===sid?' (আপনি)':''}<br><small>${e(r.sid)}</small></span><b>${r.total}/${x.full}</b></div><div style="display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font-size:13px">${x.subs.map((n,j)=>`<span>${e(n)} <b>${r.m[j]==='A'?'Absent':r.m[j]===''?'-':e(r.m[j])}</b></span>`).join('')}</div></div>`).join('')};
  if(list.length){$('#ex').onchange=ev=>draw(ev.target.value);draw(0)}}
+
+function ask(text,yes){const d=document.createElement('dialog');d.className='confirm';
+ d.innerHTML=`<b>Log out করবেন?</b><p>${text}</p><div><button>না, থাকব</button><button class="danger">হ্যাঁ, Log out</button></div>`;
+ document.body.append(d);const [no,ok]=d.querySelectorAll('button');no.onclick=()=>d.close();ok.onclick=()=>{d.close();return yes()};d.onclose=()=>d.remove();d.showModal();no.focus()}
+const opened=new Set();
+function fold(){const NAMES={'বেতন':['বেতন','প্রতি class-এর বেতন, শুরুর মাস'],'WhatsApp message':['WhatsApp message','বেতন চাওয়া, অনুপস্থিত'],'Student login':['Student login','PIN আর ID code'],'Class':['Class','যোগ, নাম বদল, পরের class'],'data':['Data আর Backup','আনা, download, ফিরিয়ে আনা']};
+ const m=$('#m'),kids=[...m.children],box={};
+ const make=(key,title,sub)=>{if(box[key])return box[key];const d=document.createElement('details');d.className='cat';d.open=opened.has(key);d.innerHTML=`<summary><span><b>${title}</b><small>${sub}</small></span></summary><div></div>`;d.ontoggle=()=>d.open?opened.add(key):opened.delete(key);m.append(d);return box[key]=d.lastChild};
+ m.innerHTML='<div class="head"><h1>Settings</h1></div>';let cur=make('info','কোচিং-এর তথ্য','নাম, ঠিকানা, phone');
+ for(const el of kids){if(el.tagName==='H3'){const t=el.textContent;if(NAMES[t])cur=make(t,...NAMES[t]);else{cur=make('data',...NAMES.data);cur.append(el)}}else cur.append(el)}}
