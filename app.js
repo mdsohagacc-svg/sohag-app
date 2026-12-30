@@ -101,7 +101,7 @@ async function historyPage(){
   const c=x.before.att?.cls||x.before.docs?.students?.cls;if(c&&!set.classes.includes(c))return alert(c+' নামে এখন কোনো class নেই, তাই Undo করা যাবে না।');
   if(x.before.att){const b=F.writeBatch(db);b.set(D('attendance',x.before.id),slim(x.before.att),{merge:true});log(b,'Undo',x.name,{id:x.before.id,docs:{}});commit(b);return alert('ফিরিয়ে নেওয়া হলো')}
   const b=F.writeBatch(db),{id,docs}=x.before;
-  const now=(await load()).find(a=>a.id===id)?.raw.students;if(docs.students&&now?.sid)docs.students={...docs.students,sid:now.sid,...(now.oldSid!==undefined?{oldSid:now.oldSid}:{})};
+  const now=(await load()).find(a=>a.id===id)?.raw.students;if(docs.students&&now?.sid)docs.students={...docs.students,sid:now.sid,...(now.oldSid!==undefined?{oldSid:now.oldSid}:{}),...(now.ids?{ids:now.ids}:{})};
   for(const g in docs){if(docs[g])b.set(D(g,id),docs[g]);else if(g==='students')b.set(D(g,id),{deleted:true},{merge:true})}
   log(b,'Undo',x.name,{id,docs:{}});await commit(b);alert('ফিরিয়ে নেওয়া হলো')}))}
 
@@ -117,7 +117,7 @@ async function staffPage(){
  on('#add',()=>edit());$$('[data-i]').forEach(x=>x.onclick=()=>edit(all[x.dataset.i]))}
 
 function settings(){
- $('#m').innerHTML=`<div class="grid">${f('name:Coaching নাম,address:ঠিকানা,phone:Phone').map(([k,l])=>`<label>${l}<input id="${k}" value="${e(set[k])}"></label>`).join('')}<button class="p" id="save">Save</button></div><h3>বেতন</h3><label>হিসাব শুরুর মাস<input id="fs" type="month" value="${e(set.feeStart)}"></label><label><input id="cd" type="checkbox" ${set.card?'checked':''}> Card system (আগের মাসেই পরের মাসের বেতন)</label>${set.classes.map(c=>`<label>${e(c)}-এর বেতন<input data-cf="${e(c)}" inputmode="numeric" value="${e(set.classFee?.[c]||'')}"></label>`).join('')}<h3>WhatsApp message</h3><p class="hint">যেখানে যা বসবে: {নাম} {ক্লাস} {টাকা} {মাস} {তারিখ} {বার} {কোচিং}। বেতন চাওয়ায় {মাস} {টাকা}, অনুপস্থিতিতে {তারিখ} {বার}।</p><label>বেতন চাওয়া<textarea data-msg="due" rows="4">${e(set.msg?.due||MSG.due)}</textarea></label><label>অনুপস্থিত<textarea data-msg="absent" rows="4">${e(set.msg?.absent||MSG.absent)}</textarea></label><h3>Student login</h3><p class="hint">Class-এ ৪ সংখ্যার PIN দিলে সেই class-এর student ID + PIN দিয়ে result দেখতে পারবে। খালি রাখলে বন্ধ।</p>${set.classes.map(c=>`<label>${e(c)}-এর PIN<input data-pin="${e(c)}" inputmode="numeric" maxlength="4" value="${e(set.pin?.[c]||'')}"></label>`).join('')}<p><button id="nid">${set.sidDone?'Student ID দেওয়া হয়ে গেছে':'সবাইকে নতুন ID দিন (SA101…)'}</button></p><h3>Class</h3><button id="cm">Class যোগ / নাম বদল / মুছুন</button> <button id="ug">পরের ক্লাসে তুলুন</button><h3>Student data file আনুন</h3><input type="file" id="imp" accept=".json"><h3>Backup</h3><button id="bk">Backup download</button><h3>Backup থেকে ফিরিয়ে আনুন</h3><input type="file" id="rs" accept=".json">`;
+ $('#m').innerHTML=`<div class="grid">${f('name:Coaching নাম,address:ঠিকানা,phone:Phone').map(([k,l])=>`<label>${l}<input id="${k}" value="${e(set[k])}"></label>`).join('')}<button class="p" id="save">Save</button></div><h3>বেতন</h3><label>হিসাব শুরুর মাস<input id="fs" type="month" value="${e(set.feeStart)}"></label><label><input id="cd" type="checkbox" ${set.card?'checked':''}> Card system (আগের মাসেই পরের মাসের বেতন)</label>${set.classes.map(c=>`<label>${e(c)}-এর বেতন<input data-cf="${e(c)}" inputmode="numeric" value="${e(set.classFee?.[c]||'')}"></label>`).join('')}<h3>WhatsApp message</h3><p class="hint">যেখানে যা বসবে: {নাম} {ক্লাস} {টাকা} {মাস} {তারিখ} {বার} {কোচিং}। বেতন চাওয়ায় {মাস} {টাকা}, অনুপস্থিতিতে {তারিখ} {বার}।</p><label>বেতন চাওয়া<textarea data-msg="due" rows="4">${e(set.msg?.due||MSG.due)}</textarea></label><label>অনুপস্থিত<textarea data-msg="absent" rows="4">${e(set.msg?.absent||MSG.absent)}</textarea></label><h3>Student login</h3><p class="hint">Class-এ ৪ সংখ্যার PIN দিলে সেই class-এর student ID + PIN দিয়ে result দেখতে পারবে। খালি রাখলে বন্ধ।</p>${set.classes.map(c=>`<label>${e(c)}-এর PIN<input data-pin="${e(c)}" inputmode="numeric" maxlength="4" value="${e(set.pin?.[c]||'')}"></label>`).join('')}${set.classes.map(c=>`<label>${e(c)}-এর ID code<input data-code="${e(c)}" maxlength="3" value="${e(codeOf(c))}"></label>`).join('')}<p><button id="nid">${set.sidDone?'Student ID দেওয়া হয়ে গেছে':'সবাইকে class অনুযায়ী ID দিন'}</button></p><h3>Class</h3><button id="cm">Class যোগ / নাম বদল / মুছুন</button> <button id="ug">পরের ক্লাসে তুলুন</button><h3>Student data file আনুন</h3><input type="file" id="imp" accept=".json"><h3>Backup</h3><button id="bk">Backup download</button><h3>Backup থেকে ফিরিয়ে আনুন</h3><input type="file" id="rs" accept=".json">`;
  $('#rs').onchange=run(async ev=>restore(JSON.parse(await ev.target.files[0].text())));
  on('#save',async()=>{set={...set,name:$('#name').value,address:$('#address').value,phone:$('#phone').value};await F.setDoc(D('meta','settings'),set);$('#h').textContent=set.name;alert('Save হলো')});
  $('#fs').onchange=run(async ev=>{if(ev.target.value)await saveSet({feeStart:ev.target.value})});$('#cd').onchange=run(ev=>saveSet({card:ev.target.checked}));
@@ -128,7 +128,7 @@ function settings(){
   await saveSet({classFee:{...set.classFee,[c]:v?String(v):''}});await applyClassFees(all)}));
  on('#cm',classPage);on('#ug',upgradePage);
  $('#imp').onchange=run(async ev=>importOld(JSON.parse(await ev.target.files[0].text())));
- on('#bk',backup);on('#nid',newIds);$$('[data-pin]').forEach(x=>x.onchange=run(()=>setPin(x.dataset.pin,x)))}
+ on('#bk',backup);on('#nid',newIds);$$('[data-code]').forEach(x=>x.onchange=run(()=>setCode(x.dataset.code,x)));$$('[data-pin]').forEach(x=>x.onchange=run(()=>setPin(x.dataset.pin,x)))}
 async function backup(){const out={};for(const c of [...Object.keys(G),'attendance','payments','exams','board','staff','meta','history'])out[c]=(await F.getDocs(C(c))).docs.map(d=>({id:d.id,...d.data()}));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='sohag-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();localStorage.setItem('bk',Date.now())}
 
@@ -310,6 +310,7 @@ async function moveClass(from,to,rename){
    ops.push(b=>b.set(D('attendance',x.month+'_'+to.replaceAll('/','-')),slim({cls:to,month:x.month,d:x.d||{},off:x.off||{}}),{merge:true}),b=>b.delete(d.ref))}}
  (await F.getDocsFromServer(C('staff'))).docs.forEach(d=>{const c=d.data().classes||[];if(c.includes(from))ops.push(b=>b.set(d.ref,{classes:[...new Set(c.flatMap(x=>x!==from?[x]:rename?[to]:[]))]},{merge:true}))});
  await chunks(ops);
+ if(rename&&!set.classes.filter(c=>c!==from&&c!==to).some(c=>codeOf(c)===codeOf(from))&&!set.code?.[to])await saveSet({code:{...set.code,[to]:codeOf(from)}});
  const pin={...set.pin},board={...set.board},bid=board[from];
  if(bid){if(rename&&!board[to]){board[to]=bid;pin[to]=pin[from];await F.setDoc(D('board',bid),{cls:to},{merge:true})}else await F.deleteDoc(D('board',bid));delete board[from];delete pin[from]}
  await saveSet({pin,board});
@@ -557,33 +558,43 @@ async function reportPage(sid){
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 
 /* Student login, IDs, publish */
-const okId=v=>/^SA[1-9]\d{2,3}$/.test(v||'');
+const CODE={'Class 6':'6','Class 7':'7','Class 8':'8','SSC Commerce':'C','SSC Science':'S','HSC 1st Year':'11','HSC 2nd Year':'12'};
+const codeOf=c=>set.code?.[c]||CODE[c]||String(c).match(/\d+/)?.[0]||'X';
+const okId=(v,c)=>{const p='SA'+codeOf(c);return !!v&&v.startsWith(p)&&/^\d{2,}$/.test(v.slice(p.length))};
 const digits=v=>String(v).trim().replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c));
 const sidOf=id=>store.students?.find(d=>d.id===id)?.data().sid||'';
 const hash=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const order=(a,b)=>{const i=c=>{const n=set.classes.indexOf(c);return n<0?999:n};return i(a.cls)-i(b.cls)||(+a.roll||999)-(+b.roll||999)||String(a.name).localeCompare(String(b.name))};
 const allStudents=async()=>(await F.getDocsFromServer(C('students'))).docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.name).sort(order);
-async function newIds(){needNet();if(set.sidDone)return alert('আগেই দেওয়া হয়েছে। নতুন student নিজে থেকে পরের ID পাবে।');
- if(!confirm('সব student নতুন ID পাবে (SA101, SA102…)। আগে একটা backup download হবে। চালিয়ে যাবেন?'))return;
- await backup();const all=await allStudents();let n=100;
- await chunks(all.map(x=>{const sid='SA'+ ++n;return b=>b.set(D('students',x.id),{sid,oldSid:x.oldSid??x.sid??''},{merge:true})}));
- await saveSet({sidDone:true,lastSid:n});await syncLogin();alert(all.length+' জন নতুন ID পেয়েছে');settings()}
+async function newIds(){needNet();if(set.sidDone)return alert('চালু আছে। Class বদলালে ID নিজে থেকে বদলায়।');
+ if(!confirm('সব student class অনুযায়ী নতুন ID পাবে। আগে একটা backup download হবে। চালিয়ে যাবেন?'))return;
+ await backup();const all=await allStudents();
+ await chunks(all.map(x=>b=>b.set(D('students',x.id),{oldSid:x.oldSid??x.sid??''},{merge:true})));
+ await saveSet({sidDone:true});await syncLogin();alert('ID দেওয়া হলো');settings()}
+async function setCode(c,input){needNet();const v=input.value.trim().toUpperCase(),old=codeOf(c);
+ if(!/^[A-Z0-9]{1,3}$/.test(v)||set.classes.some(x=>x!==c&&codeOf(x)===v)){input.value=old;return alert('আলাদা code দিন (১ থেকে ৩টা অক্ষর বা সংখ্যা)')}
+ if(v===old)return;if(!confirm(c+'-এর সব student-এর ID বদলে যাবে। ঠিক আছে?')){input.value=old;return}
+ await saveSet({code:{...set.code,[c]:v}});await syncLogin();alert('Code save হলো')}
 let timer,logins,syncing=Promise.resolve();
 function soon(){clearTimeout(timer);timer=setTimeout(()=>syncLogin().catch(x=>console.warn(x)),2500)}
 function syncLogin(){return syncing=syncing.catch(()=>{}).then(doSync)}
 async function doSync(){if(!admin||!navigator.onLine)return;
  const sn=await F.getDocFromServer(D('meta','settings'));if(sn.exists())set={...set,...sn.data()};
  if(!set.sidDone)return;
- const all=await allStudents(),seen=new Set(),need=[];let n=Math.max(set.lastSid||100,...all.map(x=>okId(x.sid)?+x.sid.slice(2):0));
- for(const x of all){if(okId(x.sid)&&!seen.has(x.sid))seen.add(x.sid);else need.push(x)}
- if(need.length){const ops=need.map(x=>{x.sid='SA'+ ++n;return b=>b.set(D('students',x.id),{sid:x.sid},{merge:true})});await saveSet({lastSid:n});await chunks(ops)}
+ const all=await allStudents(),seen=new Set(),need=[],seq={...set.seq};
+ for(const x of all){if(okId(x.sid,x.cls)&&!seen.has(x.sid)){seen.add(x.sid);const c=codeOf(x.cls);seq[c]=Math.max(seq[c]||0,+x.sid.slice(2+c.length))}else need.push(x)}
+ const ops=[];
+ for(const x of need){const c=codeOf(x.cls);let sid=x.ids?.[c];
+  if(!okId(sid,x.cls)||seen.has(sid))do{seq[c]=(seq[c]||0)+1;sid='SA'+c+String(seq[c]).padStart(2,'0')}while(seen.has(sid));
+  seen.add(sid);x.sid=sid;ops.push(b=>b.set(D('students',x.id),{sid,ids:{[c]:sid}},{merge:true}))}
+ if(need.length){await saveSet({seq});await chunks(ops)}
  logins??=new Map((await F.getDocsFromServer(C('login'))).docs.map(d=>[d.id,d.data()]));
  const want=new Map();
  for(const x of all){const pin=set.pin?.[x.cls],b=set.board?.[x.cls];if(pin&&b&&!x.deleted&&isActive(x))want.set(await hash(x.sid+'|'+pin),{b,sid:x.sid})}
- const ops=[];
- for(const [k,v] of want){const o=logins.get(k);if(!o||o.b!==v.b||o.sid!==v.sid)ops.push(b=>b.set(D('login',k),v))}
- for(const k of logins.keys())if(!want.has(k))ops.push(b=>b.delete(D('login',k)));
- try{await chunks(ops);logins=want}catch(x){logins=null;throw x}}
+ const lops=[];
+ for(const [k,v] of want){const o=logins.get(k);if(!o||o.b!==v.b||o.sid!==v.sid)lops.push(b=>b.set(D('login',k),v))}
+ for(const k of logins.keys())if(!want.has(k))lops.push(b=>b.delete(D('login',k)));
+ try{await chunks(lops);logins=want}catch(x){logins=null;throw x}}
 async function setPin(c,input){needNet();const v=digits(input.value);if(v&&!/^\d{4}$/.test(v)){input.value=set.pin?.[c]||'';return alert('৪ সংখ্যার PIN দিন')}
  const id=set.board?.[c]||F.doc(C('board')).id;
  await F.setDoc(D('board',id),{cls:c,name:set.name},{merge:true});
@@ -598,9 +609,9 @@ async function publish(x,yes){needNet();const bid=set.board?.[x.cls];if(!bid)ret
 function studentLogin(msg=''){document.body.className='auth';$('#nav').innerHTML='';
  let saved;try{saved=JSON.parse(localStorage.getItem('sa-stu'))}catch{}
  if(saved&&!msg)return showResult(saved.sid,saved.pin).catch(()=>studentLogin('Result আনা যায়নি। Internet দেখে আবার চেষ্টা করুন।'));
- $('#m').innerHTML=`<div class="box"><img src="icon.png" alt=""><h1>${e(set.name)}</h1><p>${e(msg||'Result দেখুন')}</p><input id="si" placeholder="আপনার ID (SA101)" autocapitalize="characters"><input id="sp" placeholder="Class-এর PIN (৪ সংখ্যা)" inputmode="numeric" maxlength="4"><button class="p" id="sgo">Result দেখুন</button><p><button id="staff">Teacher / Admin login</button></p></div>`;
+ $('#m').innerHTML=`<div class="box"><img src="icon.png" alt=""><h1>${e(set.name)}</h1><p>${e(msg||'Result দেখুন')}</p><input id="si" placeholder="আপনার ID (যেমন SA601)" autocapitalize="characters"><input id="sp" placeholder="Class-এর PIN (৪ সংখ্যা)" inputmode="numeric" maxlength="4"><button class="p" id="sgo">Result দেখুন</button><p><button id="staff">Teacher / Admin login</button></p></div>`;
  on('#staff',()=>staffLogin());
- on('#sgo',()=>{let sid=digits($('#si').value).toUpperCase().replace(/\s/g,'');if(/^\d+$/.test(sid))sid='SA'+sid;return showResult(sid,digits($('#sp').value))})}
+ on('#sgo',()=>{let sid=digits($('#si').value).toUpperCase().replace(/\s/g,'');if(sid&&!sid.startsWith('SA'))sid='SA'+sid;return showResult(sid,digits($('#sp').value))})}
 async function showResult(sid,pin){
  const l=await F.getDoc(D('login',await hash(sid+'|'+pin))),bd=l.exists()&&await F.getDoc(D('board',l.data().b));
  if(!bd||!bd.exists()){try{localStorage.removeItem('sa-stu')}catch{}return studentLogin('ID বা PIN মেলেনি')}
