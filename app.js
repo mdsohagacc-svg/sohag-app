@@ -685,7 +685,7 @@ function lbHtml(x,prev,sid){const multi=x.subs.length>1;
   const absent=r=>r.m.every(v=>v==='A'),move=r=>{const p=prev?.rows.find(y=>y.sid===r.sid),d=p?p.rank-r.rank:0;return d>0?`<em class="up">▲ ${bn(d)}</em>`:d<0?`<em class="down">▼ ${bn(-d)}</em>`:''};
   const marks=r=>multi?x.subs.map((n,j)=>`${e(n)} <b>${r.m[j]==='A'?'Absent':r.m[j]===''?'-':e(r.m[j])}</b>`).join(' · '):'';
   const me=x.rows.find(r=>r.sid===sid),aim=me&&!absent(me)&&me.rank>1?x.rows[me.rank>3?2:0]:null,need=aim?aim.total-me.total:0;
-  const step=r=>{const k=x.rows.indexOf(r);return `<div class="p${k}${r.sid===sid?' mine':''}"><span>${['👑','🥈','🥉'][Math.min(r.rank,3)-1]}</span><b>${e(r.name)}</b><strong>${r.total}/${x.full}</strong><small>${Math.round(r.total/x.full*100)}%</small></div>`};
+  const step=r=>{const k=x.rows.indexOf(r);const g=Math.min(r.rank,3)-1;return `<div class="p${g}${r.sid===sid?' mine':''}"><span>${['👑','🥈','🥉'][g]}</span>${g?'':'<em>⭐ TOPPER</em>'}<b>${e(r.name)}</b><strong>${r.total}/${x.full}</strong><small>${Math.round(r.total/x.full*100)}%</small></div>`};
   const top=x.rows.slice(0,3),rest=multi?x.rows:x.rows.slice(3);
   return `<p class="hint">${x.subs.map((n,j)=>e(n)+(x.ch?.[j]?' ('+e(x.ch[j])+')':'')).join(', ')}</p><div class="lb">${[top[1],top[0],top[2]].map(r=>r?step(r):'<i></i>').join('')}</div>
   ${me?`<div class="lb-me"><b>তুমি ${bn(me.rank)} নম্বরে ${move(me)}</b><span>${absent(me)?'Absent':me.total+'/'+x.full}</span>${need>0?`<small>${me.rank>3?'৩':'১'} নম্বরে উঠতে আর ${bn(need)} mark</small>`:me.rank===1?'<small>তুমিই সবার উপরে! ধরে রাখো।</small>':''}</div>`:''}
