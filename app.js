@@ -552,11 +552,14 @@ async function examPage(){
  on('#new',()=>examForm());if($('#rpt'))on('#rpt',()=>reportPage());exDraw=draw;draw()}
 function examForm(x){
  exDraw=()=>{};const old=x||exOf(cls)[0];
- $('#m').innerHTML=`<div class="head"><h1>${x?'Exam বদলান':'নতুন Exam'}</h1><button id="back">ফিরে যান</button></div><p class="hint">${e(cls)}</p><div class="grid"><input id="en" list="el" placeholder="Exam-এর ধরন (Weekly Test)" value="${e(x?.name||'')}"><datalist id="el">${[...new Set(EX.map(y=>y.name))].map(n=>`<option value="${e(n)}">`).join('')}</datalist><input id="ed" type="date" value="${x?.date||iso(new Date())}"></div><p class="hint">প্রতি লাইনে একটা subject আর full mark, যেমন: Bangla 50${x?'<br>Subject-এর নাম বদলালে সেই subject-এর mark আবার বসাতে হবে।':''}</p><textarea id="es" rows="5" style="width:100%">${e((old?.subs||[]).map(u=>u.n+' '+u.full).join('\n'))}</textarea><button class="p" id="ok">Save</button>`;
+ const block=(u={})=>`<div class="card x-sub"><div class="x-two"><label>Subject<input class="sn" value="${e(u.n||'')}"></label><label>Total mark<input class="sf" inputmode="numeric" value="${e(u.full||'')}"></label></div><label>Chapter<input class="sc" placeholder="যেমন: অধ্যায় ২, ৩" value="${e(x?u.ch||'':'')}"></label><button class="sx">বাদ দিন</button></div>`;
+ $('#m').innerHTML=`<div class="head"><h1>${x?'Exam বদলান':'নতুন Exam'}</h1><button id="back">ফিরে যান</button></div><p class="hint">${e(cls)}${x?'। Subject-এর নাম বদলালে সেই subject-এর mark আবার বসাতে হবে।':''}</p><div class="x-two"><label>Exam-এর নাম<input id="en" list="el" placeholder="Weekly Test" value="${e(x?.name||'')}"></label><label>তারিখ<input id="ed" type="date" value="${x?.date||iso(new Date())}"></label></div><datalist id="el">${[...new Set(EX.map(y=>y.name))].map(n=>`<option value="${e(n)}">`).join('')}</datalist><div id="subs">${(old?.subs||[{}]).map(block).join('')}</div><button id="add">+ আরো subject (combined exam)</button><button class="p" id="ok">Save করে mark দিন</button>`;
+ const wire=()=>$$('.sx').forEach(b=>b.onclick=()=>{if($$('.x-sub').length>1)b.closest('.x-sub').remove();else alert('অন্তত একটা subject লাগবে')});wire();
+ on('#add',()=>{$('#subs').insertAdjacentHTML('beforeend',block());wire()});
  on('#back',examPage);
- on('#ok',()=>{const name=$('#en').value.trim(),date=$('#ed').value,subs=$('#es').value.split('\n').filter(l=>l.trim()).map(l=>{const m=l.trim().match(/^(.+?)[\s:]+([0-9০-৯]+)$/);return m&&{n:m[1].trim(),full:num(m[2])}});
-  if(!name||!date||!subs.length||subs.some(u=>!u||!u.full)||new Set(subs.map(u=>u.n)).size!==subs.length)return alert('ধরন, তারিখ আর প্রতি লাইনে আলাদা subject + full mark লিখুন');
-  const ref=x?D('exams',x.id):F.doc(C('exams')),b=F.writeBatch(db);b.set(ref,{cls,name,date,subs},{merge:true});commit(b);return examPage()})}
+ on('#ok',()=>{const name=$('#en').value.trim(),date=$('#ed').value,subs=$$('.x-sub').map(d=>({n:d.querySelector('.sn').value.trim(),full:mark(d.querySelector('.sf').value),ch:d.querySelector('.sc').value.trim()}));
+  if(!name||!date||subs.some(u=>!u.n||!(u.full>0))||new Set(subs.map(u=>u.n)).size!==subs.length)return alert('Exam-এর নাম, তারিখ, আর প্রতিটা আলাদা subject-এর total mark লিখুন');
+  const ref=x?D('exams',x.id):F.doc(C('exams')),b=F.writeBatch(db);b.set(ref,{cls,name,date,subs},{merge:true});commit(b);return EX.some(y=>y.id===ref.id)?markPage(ref.id):examPage()})}
 async function markPage(id,si=0){
  exDraw=()=>{};const x=EX.find(y=>y.id===id),studs=(await studentsOf()).filter(s=>isActive(s)||x.marks?.[s.id]);
  const val={},changed=new Set();studs.forEach(s=>val[s.id]={...x.marks?.[s.id]?.m});
@@ -658,7 +661,7 @@ async function setPin(c,input){needNet();const v=digits(input.value);if(v&&!/^\d
 async function publish(x,yes){needNet();const bid=set.board?.[x.cls];if(!bid)return alert('আগে Admin-কে Settings-এ এই class-এর PIN দিতে হবে।');
  await watch();const b=F.writeBatch(db);
  if(yes){const rows=merit(x).map(a=>({rank:a.rank,name:a.name||'',sid:sidOf(a.id),total:a.total,m:x.subs.map(u=>x.marks[a.id].m?.[u.n]??'')}));
-  b.set(D('board',bid),{cls:x.cls,name:set.name,exams:{[x.id]:{name:x.name,date:x.date,full:full(x),subs:x.subs.map(u=>u.n),rows}}},{merge:true})}
+  b.set(D('board',bid),{cls:x.cls,name:set.name,exams:{[x.id]:{name:x.name,date:x.date,full:full(x),subs:x.subs.map(u=>u.n),ch:x.subs.map(u=>u.ch||''),rows}}},{merge:true})}
  else b.update(D('board',bid),new F.FieldPath('exams',x.id),F.deleteField());
  b.set(D('exams',x.id),{pub:yes?Date.now():0},{merge:true});await b.commit()}
 function studentLogin(msg=''){document.body.className='auth';$('#nav').innerHTML='';
@@ -672,9 +675,17 @@ async function showResult(sid,pin){
  if(!bd||!bd.exists()){try{localStorage.removeItem('sa-stu')}catch{}return studentLogin('ID বা PIN মেলেনি')}
  try{localStorage.setItem('sa-stu',JSON.stringify({sid,pin}))}catch{}
  const d=bd.data(),list=Object.values(d.exams||{}).sort((a,b)=>b.date.localeCompare(a.date));
- $('#m').innerHTML=`<div class="head"><div><h1>Merit list</h1><small>${e(d.cls)} · ${e(sid)}</small></div><button id="out">বের হন</button></div>${list.length?`<select id="ex">${list.map((x,i)=>`<option value="${i}">${e(x.name)}, ${e(x.date)} (মোট ${x.full})</option>`).join('')}</select><div id="rows" style="margin-top:12px"></div>`:'<div class="empty">এখনো কোনো result publish হয়নি।</div>'}`;
+ $('#m').innerHTML=`<div class="head"><div><h1>🏆 Leaderboard</h1><small>${e(d.cls)} · ${e(sid)}</small></div><button id="out">বের হন</button></div>${list.length?`<select id="ex">${list.map((x,i)=>`<option value="${i}">${e(x.name)}, ${e(x.date)} (মোট ${x.full})</option>`).join('')}</select><div id="rows" style="margin-top:12px"></div>`:'<div class="empty">এখনো কোনো result publish হয়নি।</div>'}`;
  on('#out',()=>ask('আবার ঢুকতে ID আর PIN লাগবে।',()=>{try{localStorage.removeItem('sa-stu')}catch{}studentLogin()}));
- const draw=i=>{const x=list[i];$('#rows').innerHTML=x.rows.map(r=>`<div class="card" style="padding:12px 14px;margin-bottom:8px;${r.sid===sid?'background:var(--soft);border-color:var(--acc)':''}"><div style="display:flex;gap:10px"><b>${bn(r.rank)}.</b><span style="flex:1"><b>${e(r.name)}</b>${r.sid===sid?' (আপনি)':''}<br><small>${e(r.sid)}</small></span><b>${r.total}/${x.full}</b></div><div style="display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font-size:13px">${x.subs.map((n,j)=>`<span>${e(n)} <b>${r.m[j]==='A'?'Absent':r.m[j]===''?'-':e(r.m[j])}</b></span>`).join('')}</div></div>`).join('')};
+ const draw=i=>{const x=list[i=+i],prev=list.slice(i+1).find(y=>y.name===x.name),multi=x.subs.length>1;
+  const absent=r=>r.m.every(v=>v==='A'),move=r=>{const p=prev?.rows.find(y=>y.sid===r.sid),d=p?p.rank-r.rank:0;return d>0?`<em class="up">▲ ${bn(d)}</em>`:d<0?`<em class="down">▼ ${bn(-d)}</em>`:''};
+  const marks=r=>multi?x.subs.map((n,j)=>`${e(n)} <b>${r.m[j]==='A'?'Absent':r.m[j]===''?'-':e(r.m[j])}</b>`).join(' · '):'';
+  const me=x.rows.find(r=>r.sid===sid),aim=me&&!absent(me)&&me.rank>1?x.rows[me.rank>3?2:0]:null,need=aim?aim.total-me.total:0;
+  const step=r=>{const k=x.rows.indexOf(r);return `<div class="p${k}${r.sid===sid?' mine':''}"><span>${['👑','🥈','🥉'][Math.min(r.rank,3)-1]}</span><b>${e(r.name)}</b><strong>${r.total}/${x.full}</strong><small>${Math.round(r.total/x.full*100)}%</small></div>`};
+  const top=x.rows.slice(0,3),rest=multi?x.rows:x.rows.slice(3);
+  $('#rows').innerHTML=`<p class="hint">${x.subs.map((n,j)=>e(n)+(x.ch?.[j]?' ('+e(x.ch[j])+')':'')).join(', ')}</p><div class="lb">${[top[1],top[0],top[2]].map(r=>r?step(r):'<i></i>').join('')}</div>
+  ${me?`<div class="lb-me"><b>তুমি ${bn(me.rank)} নম্বরে ${move(me)}</b><span>${absent(me)?'Absent':me.total+'/'+x.full}</span>${need>0?`<small>${me.rank>3?'৩':'১'} নম্বরে উঠতে আর ${bn(need)} mark</small>`:me.rank===1?'<small>তুমিই সবার উপরে! ধরে রাখো।</small>':''}</div>`:''}
+  ${rest.map(r=>`<div class="card lb-row${r.sid===sid?' mine':''}"><b>${bn(r.rank)}</b><span><b>${e(r.name)}</b> ${move(r)}<small>${e(r.sid)}${multi?'<br>'+marks(r):''}</small></span><b>${absent(r)?'Absent':r.total+'/'+x.full}</b></div>`).join('')}`};
  if(list.length){$('#ex').onchange=ev=>draw(ev.target.value);draw(0)}}
 
 function ask(text,yes){const d=document.createElement('dialog');d.className='confirm';
