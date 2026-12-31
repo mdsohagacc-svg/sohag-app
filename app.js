@@ -590,10 +590,11 @@ async function imagePage(c,name,back,s){
  if($('#wa'))$('#wa').onclick=()=>{if(phoneShare)navigator.share({files:[file]}).catch(()=>{});else waSheet(s,null,blob)}}
 function meritPage(id){
  exDraw=()=>{};const x=EX.find(y=>y.id===id),l=merit(x);
- $('#m').innerHTML=`<div class="head"><h1>Merit</h1><button id="back">ফিরে যান</button></div><p class="hint">${e(x.cls)} · ${e(x.name)} · ${e(x.date)}</p>${l.map(a=>`<div class="row"><span><b>${bn(a.rank)}. ${e(a.name)}</b><br><small>${e(sidOf(a.id))}</small></span>${score(x,a.total)}</div>`).join('')||'<p class="hint">এখনও mark বসানো হয়নি।</p>'}${l.length?'<button class="p" id="lb">Leaderboard ছবি</button>':''}`;
+ $('#m').innerHTML=`<div class="head"><h1>Merit</h1><button id="back">ফিরে যান</button></div><p class="hint">${e(x.cls)} · ${e(x.name)} · ${e(x.date)}</p>${l.length?'<button class="p" id="lbv">🏆 Leaderboard দেখুন</button>':''}${l.map(a=>`<div class="row"><span><b>${bn(a.rank)}. ${e(a.name)}</b><br><small>${e(sidOf(a.id))}</small></span>${score(x,a.total)}</div>`).join('')||'<p class="hint">এখনও mark বসানো হয়নি।</p>'}${l.length?'<button class="p" id="lb">Leaderboard ছবি</button>':''}`;
  on('#back',()=>markPage(id));
  if(l.length){$('#m').insertAdjacentHTML('beforeend',`<div class="card" style="margin-top:14px"><p>${x.pub?'<b>Published ✓</b> Mark বদলালে আবার Publish চাপুন।':'Publish না করা পর্যন্ত student দেখবে না।'}</p><button class="p" id="pub">${x.pub?'আবার Publish':'Publish'}</button> ${x.pub?'<button id="unpub">Publish বন্ধ করুন</button>':''}</div>`);
   on('#pub',async()=>{await publish(x,true);meritPage(id)});if($('#unpub'))on('#unpub',async()=>{await publish(x,false);meritPage(id)})}
+ if(l.length)on('#lbv',run(()=>lbPage(x,()=>meritPage(id))));
  if(l.length)on('#lb',()=>imagePage(card(x.name+' · Merit',x.cls+' · '+x.date,l.map(a=>[bn(a.rank)+'. '+a.name+(sidOf(a.id)?' ('+sidOf(a.id)+')':''),score(x,a.total)])),'merit.png',()=>meritPage(id)))}
 let rType='week',rDate;
 async function reportPage(sid){
@@ -677,17 +678,22 @@ async function showResult(sid,pin){
  const d=bd.data(),list=Object.values(d.exams||{}).sort((a,b)=>b.date.localeCompare(a.date));
  $('#m').innerHTML=`<div class="head"><div><h1>🏆 Leaderboard</h1><small>${e(d.cls)} · ${e(sid)}</small></div><button id="out">বের হন</button></div>${list.length?`<select id="ex">${list.map((x,i)=>`<option value="${i}">${e(x.name)}, ${e(x.date)} (মোট ${x.full})</option>`).join('')}</select><div id="rows" style="margin-top:12px"></div>`:'<div class="empty">এখনো কোনো result publish হয়নি।</div>'}`;
  on('#out',()=>ask('আবার ঢুকতে ID আর PIN লাগবে।',()=>{try{localStorage.removeItem('sa-stu')}catch{}studentLogin()}));
- const draw=i=>{const x=list[i=+i],prev=list.slice(i+1).find(y=>y.name===x.name),multi=x.subs.length>1;
+ const draw=i=>{i=+i;const x=list[i];$('#rows').innerHTML=lbHtml(x,list.slice(i+1).find(y=>y.name===x.name),sid)};
+ if(list.length){$('#ex').onchange=ev=>draw(ev.target.value);draw(0)}}
+
+function lbHtml(x,prev,sid){const multi=x.subs.length>1;
   const absent=r=>r.m.every(v=>v==='A'),move=r=>{const p=prev?.rows.find(y=>y.sid===r.sid),d=p?p.rank-r.rank:0;return d>0?`<em class="up">▲ ${bn(d)}</em>`:d<0?`<em class="down">▼ ${bn(-d)}</em>`:''};
   const marks=r=>multi?x.subs.map((n,j)=>`${e(n)} <b>${r.m[j]==='A'?'Absent':r.m[j]===''?'-':e(r.m[j])}</b>`).join(' · '):'';
   const me=x.rows.find(r=>r.sid===sid),aim=me&&!absent(me)&&me.rank>1?x.rows[me.rank>3?2:0]:null,need=aim?aim.total-me.total:0;
   const step=r=>{const k=x.rows.indexOf(r);return `<div class="p${k}${r.sid===sid?' mine':''}"><span>${['👑','🥈','🥉'][Math.min(r.rank,3)-1]}</span><b>${e(r.name)}</b><strong>${r.total}/${x.full}</strong><small>${Math.round(r.total/x.full*100)}%</small></div>`};
   const top=x.rows.slice(0,3),rest=multi?x.rows:x.rows.slice(3);
-  $('#rows').innerHTML=`<p class="hint">${x.subs.map((n,j)=>e(n)+(x.ch?.[j]?' ('+e(x.ch[j])+')':'')).join(', ')}</p><div class="lb">${[top[1],top[0],top[2]].map(r=>r?step(r):'<i></i>').join('')}</div>
+  return `<p class="hint">${x.subs.map((n,j)=>e(n)+(x.ch?.[j]?' ('+e(x.ch[j])+')':'')).join(', ')}</p><div class="lb">${[top[1],top[0],top[2]].map(r=>r?step(r):'<i></i>').join('')}</div>
   ${me?`<div class="lb-me"><b>তুমি ${bn(me.rank)} নম্বরে ${move(me)}</b><span>${absent(me)?'Absent':me.total+'/'+x.full}</span>${need>0?`<small>${me.rank>3?'৩':'১'} নম্বরে উঠতে আর ${bn(need)} mark</small>`:me.rank===1?'<small>তুমিই সবার উপরে! ধরে রাখো।</small>':''}</div>`:''}
-  ${rest.map(r=>`<div class="card lb-row${r.sid===sid?' mine':''}"><b>${bn(r.rank)}</b><span><b>${e(r.name)}</b> ${move(r)}<small>${e(r.sid)}${multi?'<br>'+marks(r):''}</small></span><b>${absent(r)?'Absent':r.total+'/'+x.full}</b></div>`).join('')}`};
- if(list.length){$('#ex').onchange=ev=>draw(ev.target.value);draw(0)}}
-
+  ${rest.map(r=>`<div class="card lb-row${r.sid===sid?' mine':''}"><b>${bn(r.rank)}</b><span><b>${e(r.name)}</b> ${move(r)}<small>${e(r.sid)}${multi?'<br>'+marks(r):''}</small></span><b>${absent(r)?'Absent':r.total+'/'+x.full}</b></div>`).join('')}`}
+const lbData=x=>({full:full(x),subs:x.subs.map(u=>u.n),ch:x.subs.map(u=>u.ch||''),rows:merit(x).map(a=>({rank:a.rank,name:a.name||'',sid:sidOf(a.id),total:a.total,m:x.subs.map(u=>x.marks[a.id].m?.[u.n]??'')}))});
+async function lbPage(x,back){await watch();const l=exOf(x.cls),prev=l.slice(l.findIndex(y=>y.id===x.id)+1).find(y=>y.name===x.name&&merit(y).length);
+ $('#m').innerHTML=`<div class="lb-page"><div class="head"><div><h1>🏆 Leaderboard</h1><small>${e(x.cls)} · ${e(x.name)} · ${e(x.date)}</small></div><button id="lbk">ফিরে যান</button></div><div id="rows">${merit(x).length?lbHtml(lbData(x),prev&&lbData(prev)):'<div class="empty">আগে mark দিন।</div>'}</div></div>`;
+ scrollTo(0,0);on('#lbk',back)}
 function ask(text,yes){const d=document.createElement('dialog');d.className='confirm';
  d.innerHTML=`<b>Log out করবেন?</b><p>${text}</p><div><button>না, থাকব</button><button class="danger">হ্যাঁ, Log out</button></div>`;
  document.body.append(d);const [no,ok]=d.querySelectorAll('button');no.onclick=()=>d.close();ok.onclick=()=>{d.close();return yes()};d.onclose=()=>d.remove();d.showModal();no.focus()}
