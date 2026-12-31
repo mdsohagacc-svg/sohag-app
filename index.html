@@ -51,6 +51,25 @@ h3+.grid,h3+.chips,.box,.card,.wrap,main>.row{border-radius:16px;box-shadow:none
 .ph{display:none}textarea{font:inherit;width:100%;margin-top:4px;padding:10px 12px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px}
 .sheet{width:min(460px,100%);max-height:85vh;margin:auto auto 0;border:1px solid var(--line);border-radius:16px 16px 0 0;background:var(--panel);color:var(--ink);padding:18px}.sheet::backdrop{background:rgba(0,0,0,.35)}
 .rt td,.rt th{cursor:default;padding:4px}
+#dash{max-width:600px;margin:0 auto}#dash h1{margin:0;font-size:26px}.d-date{margin:0 0 14px;color:var(--mute)}
+#dash button{font:inherit;cursor:pointer;color:var(--ink);height:auto;margin:0}
+#dash svg,#bar svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.d-head{display:flex;align-items:center;gap:14px;background:#123c33;color:#fff;border-radius:24px;padding:18px;margin-bottom:18px}
+.d-head img{width:56px;height:56px;border-radius:16px;background:#fff;padding:4px}.d-head b{display:block;font-size:20px}.d-head small{opacity:.8}
+.d-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#dash .d-stat,#dash .d-class{display:flex;align-items:center;gap:10px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:11px;min-width:0;box-shadow:0 4px 14px rgba(18,60,51,.06)}
+.d-stat span,.d-class span{min-width:0}.d-stat b{display:block;font-size:19px;line-height:1.25}.d-class b{display:block;font-size:14px}.d-stat small,.d-class small{display:block;color:var(--mute);font-size:12px}
+.d-stat i,.d-class i{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:14px}
+.t0{background:#e0efe7;color:#1d6b52}.t1{background:#e3f3e6;color:#23794a}.t2{background:#fbe3e6;color:#bd3348}.t3{background:#fcefd9;color:#a96a05}
+.c0{background:#2f8f6b}.c1{background:#8a5fb8}.c2{background:#b25a72}.c3{background:#d8861c}.c4{background:#c4604a}.c5{background:#7a7462}.d-class i{color:#fff}
+#dash #take{display:flex;justify-content:space-between;align-items:center;width:100%;margin:12px 0 18px;padding:17px 20px;border:0;border-radius:18px;background:#123c33;color:#fff;font-weight:600;font-size:17px}
+.d-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:17px}#dash #va{border:0;background:none;color:var(--mute);font-size:13px}
+#bar{display:none}
+@media(max-width:860px){body:not(.auth) #bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:9;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+#bar{flex-direction:row;flex:none}#bar button{margin:0;flex:1;justify-content:center;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;height:auto;font-size:11px;color:var(--mute);padding:4px 10px}
+#bar button.on{color:var(--acc);font-weight:700}body:has(#bar) main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}body:has(#dash) #top{display:none}}
+@media print{#bar{display:none!important}}
+.d-row{margin-bottom:8px}.d-row small{display:block;color:var(--mute);margin:4px 0}.d-row select{width:100%}
 @media print{:root,:root[data-theme=dark]{--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#bbb;--line2:#ddd;--shadow:none}#top,#scrim,aside,.tabs,.pick,button,#net,.head,.note{display:none!important}main{margin:0!important;padding:0!important;max-width:none}.ph{display:block;margin-bottom:10px}.row{break-inside:avoid}}
 </style></head><body class="auth"><header id="top"><button id="mb" aria-label="Menu" aria-expanded="false">☰</button><b id="tt">Dashboard</b></header><div id="scrim"></div><aside><div class="brand"><img src="icon.png" alt=""><span id="h">Sohag Academy</span></div><nav id="nav"></nav><button id="th">◐ Theme</button></aside><main id="m">খুলছে…</main>
 <script>th.onclick=()=>{const r=document.documentElement,t=r.dataset.theme==='dark'?'':'dark';r.dataset.theme=t;try{localStorage.setItem('sa-theme',t)}catch(e){}}</script>

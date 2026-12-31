@@ -14,7 +14,7 @@ contacts:f('phone:Student phone,wa:WhatsApp,fName:বাবার নাম,fPho
 private:f('dob:জন্মতারিখ:date,religion:ধর্ম,brn:Birth registration,email:Gmail,fb:Facebook,addr:বর্তমান ঠিকানা,house:House/Holding,road:Road,paddr:স্থায়ী ঠিকানা,school:বর্তমান school,classTime:Class time,schoolYear:সাল,result:Result,pSchool:আগের school,pClassTime:আগের class time,pYear:আগের সাল,pResult:আগের result,fNid:বাবার NID,fJob:বাবার পেশা,mNid:মায়ের NID,mJob:মায়ের পেশা,gNid:Guardian NID,gJob:Guardian পেশা,refName:Referrer নাম,refPhone:Referrer mobile,refSid:Referrer ID,refRel:সম্পর্ক'),
 fees:f('fee:মাসিক বেতন:number')};
 const P={sv:'Student দেখা',se:'Student যোগ/বদল',pv:'Phone দেখা',fv:'বেতন দেখা',fc:'টাকা নেওয়া',fe:'বেতন বদল',av:'Attendance দেখা ও নেওয়া',mv:'Exam (তৈরি, mark, মোছা)',rp:'Report পাঠানো',hv:'History দেখা (শুধু দেখা, Undo নয়)'};
-let me,admin,set={name:'Sohag Academy',address:'Laki Bazar Mor, Enayetnagar, Narayanganj-1421',phone:'01744580583',feeStart:'2027-02',card:false,classes:['Class 6','Class 7','Class 8','SSC Commerce','SSC Science','HSC 1st Year','HSC 2nd Year']};
+let me,admin,set={name:'Sohag Academy',address:'Laki Bazar Mor, Enayetnagar, Narayanganj-1421',phone:'01744580583',feeStart:'2027-01',card:false,classes:['Class 6','Class 7','Class 8','SSC Commerce','SSC Science','HSC 1st Year','HSC 2nd Year']};
 let cls,list=[],trash=false,st='Active';
 const can=k=>admin||!!me.perms?.[k];
 const see=g=>admin||g==='students'&&can('sv')||g==='contacts'&&can('pv')||g==='fees'&&can('fv');
@@ -34,12 +34,13 @@ A.onAuthStateChanged(auth,run(async u=>{
  me=admin?{name:'Admin'}:(await F.getDoc(D('staff',u.uid))).data();
  if(!me||(!admin&&!me.active)){await A.signOut(auth);return login('আপনার access বন্ধ আছে।')}
  const sr=D('meta','settings'),s=await F.getDocFromCache(sr).catch(()=>F.getDoc(sr));if(s.exists())set={...set,...s.data()};
- F.getDoc(sr).then(n=>{if(n.exists()){set={...set,...n.data()};$('#h').textContent=set.name}}).catch(()=>{});
+ F.getDoc(sr).then(n=>{if(n.exists()){set={...set,...n.data()};$('#h').textContent=set.name}
+  if(admin&&!set.fs27){const p={fs27:true,feeStart:set.feeStart>'2027-01'?'2027-01':set.feeStart};Object.assign(set,p);F.setDoc(sr,p,{merge:true}).catch(()=>{})}}).catch(()=>{});
  $('#h').textContent=set.name;
  const tabs=[...(admin?[['Dashboard',dashboard]]:[]),['Students',students],...(can('av')?[['Attendance',attendance]]:[]),...(can('fv')&&can('sv')?[['বেতন',feePage]]:[]),...(can('mv')&&can('sv')?[['Exam',examPage]]:[]),...(admin?[['Teacher',staffPage]]:[]),...(admin||can('hv')?[['History',historyPage]]:[]),...(admin?[['Settings',settings]]:[]),['Logout']];
  document.body.className='';
  $('#nav').innerHTML=tabs.map((t,i)=>`<button data-t="${i}"><svg viewBox="0 0 24 24"><path d="${I[t[0]]}"/></svg>${t[0]}</button>`).join('');
- const mark=i=>$$('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t==i));mark(0);
+ const mark=i=>{$$('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t==i));barOn(tabs[i][0])};mark(0);
  $$('[data-t]').forEach(b=>b.onclick=run(()=>{if(tabs[b.dataset.t][0]==='Logout')return ask('আবার ঢুকতে email আর password লাগবে।',async()=>{await A.signOut(auth);location.reload()});if(!leave())return;stop?.();mark(b.dataset.t);return tabs[b.dataset.t][1]()}));
  cls=classes()[0];$('#tt').textContent=tabs[0][0];await tabs[0][1]();
  if(admin&&Date.now()-(+localStorage.getItem('bk')||0)>7*864e5)$('#m').insertAdjacentHTML('afterbegin','<div class="note">এই device থেকে সাম্প্রতিক backup নেই। Settings থেকে download করুন।</div>')}));
@@ -52,10 +53,55 @@ async function load(c){await watch();const m={};
  for(const g in store)for(const d of store[g]){const x=d.data();if(c&&x.cls!==c)continue;(m[d.id]??={id:d.id,raw:{}}).raw[g]=x;Object.assign(m[d.id],x)}
  return Object.values(m).filter(s=>s.name).sort((a,b)=>(+a.roll||999)-(+b.roll||999)||a.name.localeCompare(b.name))}
 
+const barOn=n=>{const k=['Dashboard','Students','বেতন'].includes(n)?n:'More';$$('#bar [data-b]').forEach(x=>x.classList.toggle('on',x.dataset.b===k))};
+const tabOn=n=>{$$('[data-t]').forEach(x=>x.classList.toggle('on',x.textContent.trim()===n));barOn(n)};
+const go=n=>[...$$('[data-t]')].find(x=>x.textContent.trim()===n)?.click();
+const DI={users:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 4a4 4 0 010 7M22 21a7 7 0 00-4-6',absent:'M10 11a4 4 0 100-8 4 4 0 000 8zM3 21a7 7 0 0114 0M16 8l5 5M21 8l-5 5',wallet:'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l13-4v4M16 14h2',coins:'M4 7c0-4 12-4 12 0S4 11 4 7v10c0 4 12 4 12 0V7M4 12c0 4 12 4 12 0',cap:'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5',home:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'};
+const ic=n=>`<svg viewBox="0 0 24 24"><path d="${DI[n]}"/></svg>`;
+function bottomBar(){if($('#bar'))return;const n=document.createElement('nav');n.id='bar';
+ n.innerHTML=[['Dashboard','home','Home'],['Students','users','Students'],['বেতন','wallet','Payments'],['More','more','More']].map(([k,i,t])=>`<button data-b="${k}" class="${k==='Dashboard'?'on':''}">${ic(i)}${t}</button>`).join('');
+ document.body.append(n);n.querySelectorAll('button').forEach(x=>x.onclick=ev=>{ev.stopPropagation();x.dataset.b==='More'?$('#mb').click():go(x.dataset.b)})}
 async function dashboard(){
- const all=can('sv')?(await load()).filter(s=>!s.deleted&&isActive(s)):[],n=classes().map(c=>[c,all.filter(s=>s.cls===c).length]),mx=Math.max(1,...n.map(x=>x[1])),h=new Date().getHours();
- $('#m').innerHTML=`<div class="head"><h1>Dashboard</h1></div><div class="hero"><h1>${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}, ${e(me.name)}</h1><p>${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</p></div><div class="grid" id="stats"><div class="card stat"><small>Active students</small><b>${all.length}</b></div><div class="card stat"><small>Classes</small><b>${classes().length}</b></div></div><div class="card"><h3>Students by class</h3>${n.map(([c,v])=>`<div class="bar"><span>${e(c)}</span><i style="width:${v/mx*55}%"></i><b>${v}</b></div>`).join('')}</div>`;
- paint=()=>{if($('#stats'))dashboard()}}
+ await payWatch();const all=(await load()).filter(x=>!x.deleted),att=await attDocs();
+ if(!$('[data-t="0"].on'))return;
+ bottomBar();
+ const act=all.filter(isActive),today=iso(new Date()),day=+today.slice(8),now=new Date(),h=now.getHours();
+ const due=all.reduce((a,x)=>a+ledger(x,paidOf(x.id)).due,0),got=PAY.filter(p=>!p.void&&iso(new Date(p.at)).slice(0,7)===nowM()).reduce((a,p)=>a+p.amt,0);
+ let absent=0,wait=0;
+ for(const c of classes()){const l=act.filter(x=>x.cls===c),x=att.find(a=>a.cls===c&&a.month===today.slice(0,7)),v=l.map(y=>x?.d?.[y.id]?.[day]);
+  if(x?.off?.[day]||!l.length)continue;if(v.some(Boolean))absent+=v.filter(y=>y==='A').length;else wait++}
+ const stat=(id,icon,n,t,tint)=>`<button class="d-stat" id="${id}"><i class="${tint}">${ic(icon)}</i><span><b>${n}</b><small>${t}</small></span></button>`;
+ const money=n=>'৳'+n.toLocaleString('en-IN');
+ $('#m').innerHTML=`<div id="dash"><header class="d-head"><img src="icon.png" alt=""><div><b>${e(set.name)}</b><small>Be the best version of yourself.</small></div></header>
+ <h1>${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}! 👋</h1><p class="d-date">${now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',year:'numeric'})}</p>
+ <div class="d-grid">${stat('ac','users',act.length,'Total students','t0')}${stat('ab','absent',absent,'Today absent'+(wait?' ('+wait+' class বাকি)':''),'t2')}${stat('mo','wallet',money(got),'This month','t1')}${stat('du','coins',money(due),'Due fees','t3')}</div>
+ <button id="take">${ic('wallet')}<span>Collect fee</span><span>→</span></button>
+ <div class="d-title"><b>Class overview</b><button id="va">View all ›</button></div>
+ <div class="d-grid">${classes().map((c,i)=>`<button class="d-class" data-k="${e(c)}"><i class="c${i%6}">${ic('cap')}</i><span><b>${e(c)}</b><small>${act.filter(x=>x.cls===c).length} Students</small></span></button>`).join('')}</div></div>`;
+ const open=c=>{cls=c;st='Active';trash=false;go('Students')};
+ $$('[data-k]').forEach(x=>x.onclick=()=>open(x.dataset.k));
+ on('#ac',()=>go('Students'));on('#va',()=>go('Students'));on('#ab',()=>{aView='abs';go('Attendance')});
+ on('#mo',()=>{aM=nowM();tabOn('বেতন');return accounts()});on('#du',()=>go('বেতন'));
+ on('#take',()=>pickFee(all));
+ paint=()=>{if($('#dash')&&!$('dialog'))dashboard()}}
+function pickFee(all){const box=document.createElement('dialog');box.className='sheet';
+ box.innerHTML='<h1>কার বেতন?</h1><input id="fq" placeholder="নাম বা ID লিখুন"><div id="fl"></div><div class="acts2"><button id="fx">বন্ধ করুন</button></div>';
+ $('#dash').append(box);const q=box.querySelector('#fq'),l=box.querySelector('#fl');
+ const draw=()=>{const t=q.value.toLowerCase();l.innerHTML=all.filter(x=>(x.name+' '+(x.sid||'')).toLowerCase().includes(t)).map(x=>`<div class="arow" data-p="${x.id}"><b>${e(x.name)}<br><small>${e(x.cls)} ${e(x.sid)}</small></b>›</div>`).join('')||'<p class="hint">পাওয়া যায়নি</p>';
+  l.querySelectorAll('[data-p]').forEach(r=>r.onclick=run(()=>{box.close();cls=all.find(x=>x.id===r.dataset.p).cls;tabOn('বেতন');return feeCard(r.dataset.p)}))};
+ q.oninput=draw;draw();box.querySelector('#fx').onclick=()=>box.close();box.onclose=()=>box.remove();box.showModal()}
+async function duesImport(file){needNet();if(!Array.isArray(file))return alert('এটা বকেয়ার file না');
+ await payWatch();const all=(await load()).filter(x=>!x.deleted);
+ const sum=d=>Object.values(d).reduce((a,v)=>a+v,0),has=(x,r)=>x.cls===r.c&&[r.n,r.b].some(n=>n&&x.name.toLowerCase().includes(n.toLowerCase()));
+ $('#m').innerHTML=`<div id="du2"><h1>নাম মিলিয়ে নিন</h1><p class="hint">যাকে পাওয়া যায়নি সে "বাদ" থাকবে। ভুল হলে বদলে দিন।</p>${file.map((r,i)=>{const m=all.filter(x=>has(x,r)),pick=m.length===1?m[0].id:'';
+  return `<div class="card d-row"><b>${e(r.n)} (${e(r.c)}): ${tk(sum(r.d))}</b><small>${Object.entries(r.d).map(([k,v])=>e(label(k))+' '+tk(v)).join(', ')}</small><select data-du="${i}"><option value="">বাদ দিন</option>${[...all].sort((a,b)=>(b.cls===r.c)-(a.cls===r.c)).map(x=>`<option value="${x.id}" ${x.id===pick?'selected':''}>${e(x.name)} (${e(x.cls)})${num(x.old)?' আগে লেখা '+num(x.old)+' বদলাবে':''}${paidOf(x.id)?' · আগে জমা আছে':''}</option>`).join('')}</select></div>`}).join('')}<button class="p" id="dsave">Backup নামিয়ে Save করুন</button></div>`;
+ on('#dsave',async()=>{needNet();const rows=[...$$('[data-du]')].filter(x=>x.value).map(x=>[file[x.dataset.du],all.find(y=>y.id===x.value)]);
+  if(!rows.length)return alert('কাউকে বাছাই করা হয়নি');
+  if(new Set(rows.map(x=>x[1].id)).size!==rows.length)return alert('একই student দুইবার বাছাই হয়েছে');
+  if(!confirm(rows.length+' জনের পুরনো বকেয়া save হবে, মোট '+rows.reduce((a,[r])=>a+sum(r.d),0)+' ৳। ঠিক আছে?'))return;
+  await backup();const b=F.writeBatch(db);
+  for(const [r,x] of rows){b.set(D('fees',x.id),{cls:x.cls,oldm:r.d,old:''},{mergeFields:['cls','oldm','old']});log(b,'পুরনো বকেয়া',x.name,{id:x.id,docs:{fees:x.raw.fees||{cls:x.cls}}})}
+  await b.commit();alert('Save হলো');go('Dashboard')})}
 const contact=s=>{let d=String(s.wa||s.phone||s.fPhone||s.gPhone||'').replace(/\D/g,'');if(!d)return'';if(d[0]==='0')d='88'+d;return `<em class="acts"><a class="btn call" href="tel:+${d}">Call</a> <a class="btn wa" target="_blank" href="https://wa.me/${d}">WhatsApp</a></em>`};
 async function students(){
  if(!can('sv')){$('#m').textContent='Student দেখার access নেই।';return}
@@ -122,7 +168,7 @@ async function staffPage(){
  on('#add',()=>edit());$$('[data-i]').forEach(x=>x.onclick=()=>edit(all[x.dataset.i]))}
 
 function settings(){
- $('#m').innerHTML=`<div class="grid">${f('name:Coaching নাম,address:ঠিকানা,phone:Phone').map(([k,l])=>`<label>${l}<input id="${k}" value="${e(set[k])}"></label>`).join('')}<button class="p" id="save">Save</button></div><h3>বেতন</h3><label>হিসাব শুরুর মাস<input id="fs" type="month" value="${e(set.feeStart)}"></label><label><input id="cd" type="checkbox" ${set.card?'checked':''}> Card system (আগের মাসেই পরের মাসের বেতন)</label>${set.classes.map(c=>`<label>${e(c)}-এর বেতন<input data-cf="${e(c)}" inputmode="numeric" value="${e(set.classFee?.[c]||'')}"></label>`).join('')}<h3>WhatsApp message</h3><p class="hint">যেখানে যা বসবে: {নাম} {ক্লাস} {টাকা} {মাস} {তারিখ} {বার} {কোচিং}। বেতন চাওয়ায় {মাস} {টাকা}, অনুপস্থিতিতে {তারিখ} {বার}।</p><label>বেতন চাওয়া<textarea data-msg="due" rows="4">${e(set.msg?.due||MSG.due)}</textarea></label><label>অনুপস্থিত<textarea data-msg="absent" rows="4">${e(set.msg?.absent||MSG.absent)}</textarea></label><h3>Student login</h3><p class="hint">Class-এ ৪ সংখ্যার PIN দিলে সেই class-এর student ID + PIN দিয়ে result দেখতে পারবে। খালি রাখলে বন্ধ।</p>${set.classes.map(c=>`<label>${e(c)}-এর PIN<input data-pin="${e(c)}" inputmode="numeric" maxlength="4" value="${e(set.pin?.[c]||'')}"></label>`).join('')}${set.classes.map(c=>`<label>${e(c)}-এর ID code<input data-code="${e(c)}" maxlength="3" value="${e(codeOf(c))}"></label>`).join('')}<p><button id="nid">${set.sidDone?'Student ID দেওয়া হয়ে গেছে':'সবাইকে class অনুযায়ী ID দিন'}</button></p><h3>Class</h3><button id="cm">Class যোগ / নাম বদল / মুছুন</button> <button id="ug">পরের ক্লাসে তুলুন</button><h3>Student data file আনুন</h3><input type="file" id="imp" accept=".json"><h3>Backup</h3><button id="bk">Backup download</button><h3>Backup থেকে ফিরিয়ে আনুন</h3><input type="file" id="rs" accept=".json">`;
+ $('#m').innerHTML=`<div class="grid">${f('name:Coaching নাম,address:ঠিকানা,phone:Phone').map(([k,l])=>`<label>${l}<input id="${k}" value="${e(set[k])}"></label>`).join('')}<button class="p" id="save">Save</button></div><h3>বেতন</h3><label>পুরনো বকেয়ার file (dues-2026.json)<input id="du" type="file" accept=".json"></label><label>হিসাব শুরুর মাস<input id="fs" type="month" value="${e(set.feeStart)}"></label><label><input id="cd" type="checkbox" ${set.card?'checked':''}> Card system (আগের মাসেই পরের মাসের বেতন)</label>${set.classes.map(c=>`<label>${e(c)}-এর বেতন<input data-cf="${e(c)}" inputmode="numeric" value="${e(set.classFee?.[c]||'')}"></label>`).join('')}<h3>WhatsApp message</h3><p class="hint">যেখানে যা বসবে: {নাম} {ক্লাস} {টাকা} {মাস} {তারিখ} {বার} {কোচিং}। বেতন চাওয়ায় {মাস} {টাকা}, অনুপস্থিতিতে {তারিখ} {বার}।</p><label>বেতন চাওয়া<textarea data-msg="due" rows="4">${e(set.msg?.due||MSG.due)}</textarea></label><label>অনুপস্থিত<textarea data-msg="absent" rows="4">${e(set.msg?.absent||MSG.absent)}</textarea></label><h3>Student login</h3><p class="hint">Class-এ ৪ সংখ্যার PIN দিলে সেই class-এর student ID + PIN দিয়ে result দেখতে পারবে। খালি রাখলে বন্ধ।</p>${set.classes.map(c=>`<label>${e(c)}-এর PIN<input data-pin="${e(c)}" inputmode="numeric" maxlength="4" value="${e(set.pin?.[c]||'')}"></label>`).join('')}${set.classes.map(c=>`<label>${e(c)}-এর ID code<input data-code="${e(c)}" maxlength="3" value="${e(codeOf(c))}"></label>`).join('')}<p><button id="nid">${set.sidDone?'Student ID দেওয়া হয়ে গেছে':'সবাইকে class অনুযায়ী ID দিন'}</button></p><h3>Class</h3><button id="cm">Class যোগ / নাম বদল / মুছুন</button> <button id="ug">পরের ক্লাসে তুলুন</button><h3>Student data file আনুন</h3><input type="file" id="imp" accept=".json"><h3>Backup</h3><button id="bk">Backup download</button><h3>Backup থেকে ফিরিয়ে আনুন</h3><input type="file" id="rs" accept=".json">`;
  fold();
  $('#rs').onchange=run(async ev=>restore(JSON.parse(await ev.target.files[0].text())));
  on('#save',async()=>{set={...set,name:$('#name').value,address:$('#address').value,phone:$('#phone').value};await F.setDoc(D('meta','settings'),set);$('#h').textContent=set.name;alert('Save হলো')});
@@ -133,6 +179,7 @@ function settings(){
   if(v&&!confirm(c+': '+n+' জনের বেতন '+v+' ৳ হবে। আলাদা করে লেখা বেতন বদলাবে না। ঠিক আছে?')){x.value=set.classFee?.[c]||'';return}
   await saveSet({classFee:{...set.classFee,[c]:v?String(v):''}});await applyClassFees(all)}));
  on('#cm',classPage);on('#ug',upgradePage);
+ $('#du').onchange=run(async ev=>duesImport(JSON.parse(await ev.target.files[0].text())));
  $('#imp').onchange=run(async ev=>importOld(JSON.parse(await ev.target.files[0].text())));
  on('#bk',backup);on('#nid',newIds);$$('[data-code]').forEach(x=>x.onchange=run(()=>setCode(x.dataset.code,x)));$$('[data-pin]').forEach(x=>x.onchange=run(()=>setPin(x.dataset.pin,x)))}
 async function backup(){const out={};for(const c of [...Object.keys(G),'attendance','payments','exams','board','staff','meta','history','activity'])out[c]=(await F.getDocs(C(c))).docs.map(d=>({id:d.id,...d.data()}));
@@ -370,10 +417,11 @@ function ledger(s,paid){
  const add=(m,amt,future)=>{const got=Math.min(rest,amt);rest-=got;items.push({m,amt,got,left:amt-got,future})};
  const charge=m=>s.adj?.[m]??(!s.off?.includes(m)&&(isActive(s)||s.stop&&m<=s.stop)?feeAt(s,m):0);
  if(num(s.old))add('old',num(s.old));
+ Object.keys(s.oldm||{}).sort().forEach(k=>add(k,num(s.oldm[k])));
  let m=start;for(;m<=last;m=addM(m,1))add(m,charge(m));
  for(let i=0;rest>0&&isActive(s)&&num(s.fee)&&i<36;i++,m=addM(m,1))add(m,s.adj?.[m]??feeAt(s,m),true);
  return{items,credit:rest,due:items.reduce((a,x)=>a+(x.future?0:x.left),0)}}
-const label=m=>m==='old'?'পুরনো বকেয়া':monthName(m);
+const label=m=>m==='old'?'পুরনো বকেয়া':m.endsWith('u')?monthName(m.slice(0,7))+' পর্যন্ত':monthName(m);
 let PAY=[],payW;
 const payWatch=()=>payW??=new Promise((ok,no)=>{const q=admin?C('payments'):F.query(C('payments'),F.where('cls','in',me.classes.slice(0,30)));
  F.onSnapshot(q,n=>{PAY=n.docs.map(d=>({id:d.id,...d.data()}));ok()},x=>{payW=null;no(x)})});
@@ -396,11 +444,12 @@ async function feeCard(id,year){
  const s=(await load()).find(x=>x.id===id),l=ledger(s,paidOf(id)),edit=write('fees'),take=admin||can('fc');
  year||=+(nowM()>set.feeStart?nowM():set.feeStart).slice(0,4);
  const att=can('av')?await attDocs():[];
- const low=l.items.filter(x=>x.m!=='old'&&x.m<nowM()&&x.amt&&s.adj?.[x.m]===undefined).map(x=>({m:x.m,t:tally(att.filter(a=>a.month===x.m),id)})).filter(x=>x.t.all&&x.t.came<7);
+ const low=l.items.filter(x=>x.m!=='old'&&x.m>=set.feeStart&&x.m<nowM()&&x.amt&&s.adj?.[x.m]===undefined).map(x=>({m:x.m,t:tally(att.filter(a=>a.month===x.m),id)})).filter(x=>x.t.all&&x.t.came<7);
  const cell=i=>{const m=year+'-'+String(i+1).padStart(2,'0'),x=l.items.find(y=>y.m===m),c=!x||!x.amt?'':!x.left?'P':x.got?'L':x.future?'':'A';
   return `<button data-mo="${m}" class="${c}" style="padding:4px">${new Date(m+'-15').toLocaleDateString('en-GB',{month:'short'})}<br><small>${!x||!x.amt?'—':!x.left?'✓':bn(x.left)}</small></button>`};
  $('#m').innerHTML=`<div id="fee"><button id="back">‹ ফিরে যান</button><h1 style="margin-top:12px">${e(s.name)}</h1><p class="hint">${e(s.cls)}, মাসিক ${tk(num(s.fee))}, বকেয়া ${tk(l.due)}${l.credit?', অতিরিক্ত জমা '+tk(l.credit):''}</p>
  <div class="pick"><button data-y="-1">‹</button><b>${year}</b><button data-y="1">›</button></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0">${Array.from({length:12},(_,i)=>cell(i)).join('')}</div>
+ ${l.items.filter(x=>x.left&&(x.m==='old'||x.m<set.feeStart)).map(x=>`<div class="arow"><b>${label(x.m)}</b>${tk(x.left)}</div>`).join('')}
  ${edit?'<p class="hint">Partial বেতন দিতে মাসের ঘরে চাপুন।</p><button id="old">পুরনো বকেয়া লিখুন</button>':''}
  ${low.map(x=>`<div class="note">${label(x.m)}: ${bn(x.t.came)} দিন উপস্থিত (৭-এর কম)${edit?` <button data-mo="${x.m}">Partial লিখুন</button>`:''}</div>`).join('')}
  ${take&&num(s.fee)?'<div class="pick" style="margin-top:14px"><input id="amt" inputmode="numeric" placeholder="কত টাকা পেলেন"><button class="p" id="pay">জমা নিন</button></div><p class="hint" id="pv"></p>':''}
@@ -410,7 +459,7 @@ async function feeCard(id,year){
  on('#back',feePage);
  $$('[data-y]').forEach(b=>b.onclick=run(()=>feeCard(id,year+ +b.dataset.y)));
  const save=async d=>{needNet();await F.setDoc(D('fees',id),{cls:s.cls,...d},{merge:true});await new Promise(r=>setTimeout(r,200));await again()};
- if(edit){$$('[data-mo]').forEach(b=>b.onclick=run(async()=>{const m=b.dataset.mo,v=prompt(label(m)+'-এর বেতন কত? খালি রাখলে পুরো বেতন।',s.adj?.[m]??'');if(v===null)return;await save({adj:{[m]:v.trim()?num(v):F.deleteField()}})}));
+ if(edit){$$('[data-mo]').forEach(b=>b.onclick=run(async()=>{const m=b.dataset.mo,past=m<set.feeStart,v=prompt(label(m)+(past?'-এর বকেয়া কত? খালি রাখলে মুছে যাবে।':'-এর বেতন কত? খালি রাখলে পুরো বেতন।'),(past?s.oldm:s.adj)?.[m]??'');if(v===null)return;await save({[past?'oldm':'adj']:{[m]:v.trim()?num(v):F.deleteField()}})}));
   on('#old',async()=>{const v=prompt('পুরনো বকেয়া মোট কত?',s.old||'');if(v!==null)await save({old:num(v)})})}
  const preview=a=>ledger(s,paidOf(id)+a).items.map((x,i)=>{const was=l.items[i]?.left??x.amt;return{m:x.m,was,cut:was-x.left,left:x.left,future:!!x.future}}).filter(x=>x.cut||x.left&&!x.future);
  if($('#pay')){$('#amt').oninput=()=>{const a=num($('#amt').value);$('#pv').textContent=a>0?'কাটবে: '+preview(a).filter(x=>x.cut).map(x=>label(x.m)+' '+tk(x.cut)).join(', '):''};
