@@ -1,4 +1,5 @@
 import {config,ADMIN_EMAIL} from './config.js';
+import {initStore} from './store.js';
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -24,10 +25,11 @@ const run=fn=>async ev=>{try{await fn(ev)}catch(x){alert('হয়নি: '+x.m
 const on=(s,fn)=>{$(s).onclick=run(fn)};
 const commit=b=>{b.commit().catch(x=>alert('Save হয়নি: '+x.message))};
 
-function login(msg=''){if(!msg)return studentLogin();staffLogin(msg)}
+const shopUI=initStore({F,db,D,C,$,$$,e,on:(s,fn)=>on(s,fn),getSet:()=>set});
+function login(msg=''){if(!msg&&location.hash==='#community')return shopUI.community();if(!msg)return studentLogin();staffLogin(msg)}
 function staffLogin(msg=''){document.body.className='auth';$('#nav').innerHTML='';$('#m').innerHTML=`<div class="box"><img src="icon.png" alt=""><h1>${e(set.name)}</h1><p>${e(msg||'আপনার account দিয়ে ঢুকুন')}</p><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button class="p" id="go">Login</button></div>`;
  on('#go',()=>A.signInWithEmailAndPassword(auth,$('#em').value.trim(),$('#pw').value))}
-const I={Exam:'M6 3h9l3 3v15H6zM9 10h6M9 14h6',Dashboard:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',Students:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 4a4 4 0 010 7M22 21a7 7 0 00-4-6','বেতন':'M3 6h18v12H3zM12 9a3 3 0 100 6 3 3 0 000-6z',Attendance:'M5 5h14v16H5zM9 3v4M15 3v4M9 14l2 2 4-4',Teacher:'M12 3l10 5-10 5L2 8zM6 11v5c3 3 9 3 12 0v-5',History:'M3 12a9 9 0 103-7L3 8M3 3v5h5M12 7v5l3 2',Settings:'M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M7 16v4',Logout:'M9 4H5v16h4M15 8l4 4-4 4M19 12H9'};
+const I={Store:'M5 8h14l-1 13H6zM9 8a3 3 0 016 0',Community:'M4 5h16v11H9l-5 4z',Exam:'M6 3h9l3 3v15H6zM9 10h6M9 14h6',Dashboard:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',Students:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 4a4 4 0 010 7M22 21a7 7 0 00-4-6','বেতন':'M3 6h18v12H3zM12 9a3 3 0 100 6 3 3 0 000-6z',Attendance:'M5 5h14v16H5zM9 3v4M15 3v4M9 14l2 2 4-4',Teacher:'M12 3l10 5-10 5L2 8zM6 11v5c3 3 9 3 12 0v-5',History:'M3 12a9 9 0 103-7L3 8M3 3v5h5M12 7v5l3 2',Settings:'M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M7 16v4',Logout:'M9 4H5v16h4M15 8l4 4-4 4M19 12H9'};
 A.onAuthStateChanged(auth,run(async u=>{
  if(!u)return login();
  admin=u.email===ADMIN_EMAIL.toLowerCase();
@@ -37,7 +39,8 @@ A.onAuthStateChanged(auth,run(async u=>{
  F.getDoc(sr).then(n=>{if(n.exists()){set={...set,...n.data()};$('#h').textContent=set.name}
   if(admin&&!set.fs27){const p={fs27:true,feeStart:set.feeStart>'2027-01'?'2027-01':set.feeStart};Object.assign(set,p);F.setDoc(sr,p,{merge:true}).catch(()=>{})}}).catch(()=>{});
  $('#h').textContent=set.name;
- const tabs=[...(admin?[['Dashboard',dashboard]]:[]),['Students',students],...(can('av')?[['Attendance',attendance]]:[]),...(can('fv')&&can('sv')?[['বেতন',feePage]]:[]),...(can('mv')&&can('sv')?[['Exam',examPage]]:[]),...(admin?[['Teacher',staffPage]]:[]),...(admin||can('hv')?[['History',historyPage]]:[]),...(admin?[['Settings',settings]]:[]),['Logout']];
+ if(admin)shopUI.syncIds();
+ const tabs=[...(admin?[['Dashboard',dashboard]]:[]),['Students',students],...(can('av')?[['Attendance',attendance]]:[]),...(can('fv')&&can('sv')?[['বেতন',feePage]]:[]),...(can('mv')&&can('sv')?[['Exam',examPage]]:[]),...(admin?[['Store',shopUI.admin],['Community',shopUI.communityAdmin],['Teacher',staffPage]]:[]),...(admin||can('hv')?[['History',historyPage]]:[]),...(admin?[['Settings',settings]]:[]),['Logout']];
  document.body.className='';
  $('#nav').innerHTML=tabs.map((t,i)=>`<button data-t="${i}"><svg viewBox="0 0 24 24"><path d="${I[t[0]]}"/></svg>${t[0]}</button>`).join('');
  const mark=i=>{$$('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t==i));barOn(tabs[i][0])};mark(0);
@@ -182,13 +185,13 @@ function settings(){
  $('#du').onchange=run(async ev=>duesImport(JSON.parse(await ev.target.files[0].text())));
  $('#imp').onchange=run(async ev=>importOld(JSON.parse(await ev.target.files[0].text())));
  on('#bk',backup);on('#nid',newIds);$$('[data-code]').forEach(x=>x.onchange=run(()=>setCode(x.dataset.code,x)));$$('[data-pin]').forEach(x=>x.onchange=run(()=>setPin(x.dataset.pin,x)))}
-async function backup(){const out={};for(const c of [...Object.keys(G),'attendance','payments','exams','board','staff','meta','history','activity'])out[c]=(await F.getDocs(C(c))).docs.map(d=>({id:d.id,...d.data()}));
+async function backup(){const out={};for(const c of [...Object.keys(G),'attendance','payments','exams','board','staff','meta','history','activity','items','orders','ids'])out[c]=(await F.getDocs(C(c))).docs.map(d=>({id:d.id,...d.data()}));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='sohag-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();localStorage.setItem('bk',Date.now())}
 
 async function restore(d){
  if(!d.students||!d.meta)return alert('এটা এই app-এর backup file না');
  if(!confirm('Backup-এর data বর্তমান data-র উপর বসবে। চালিয়ে যাবেন?'))return;
- const all=[...Object.keys(G),'attendance','payments','exams','board','staff','meta','history','activity'].flatMap(c=>(d[c]||[]).map(x=>[c,x]));
+ const all=[...Object.keys(G),'attendance','payments','exams','board','staff','meta','history','activity','items','orders','ids'].flatMap(c=>(d[c]||[]).map(x=>[c,x]));
  for(let i=0;i<all.length;i+=50){const b=F.writeBatch(db);for(const [c,{id,...v}] of all.slice(i,i+50))b.set(D(c,id),v);await b.commit()}
  alert('ফিরিয়ে আনা হলো')}
 async function importOld(d){
