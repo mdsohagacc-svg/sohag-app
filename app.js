@@ -14,7 +14,7 @@ students:f('name:নাম,sid:Student ID,cls:Class,year:Academic year,roll:Roll
 contacts:f('phone:Student phone,wa:WhatsApp,fName:বাবার নাম,fPhone:বাবার mobile,mName:মায়ের নাম,mPhone:মায়ের mobile,gName:অন্য guardian,gPhone:Guardian mobile'),
 private:f('dob:জন্মতারিখ:date,religion:ধর্ম,brn:Birth registration,email:Gmail,fb:Facebook,addr:বর্তমান ঠিকানা,house:House/Holding,road:Road,paddr:স্থায়ী ঠিকানা,school:বর্তমান school,classTime:Class time,schoolYear:সাল,result:Result,pSchool:আগের school,pClassTime:আগের class time,pYear:আগের সাল,pResult:আগের result,fNid:বাবার NID,fJob:বাবার পেশা,mNid:মায়ের NID,mJob:মায়ের পেশা,gNid:Guardian NID,gJob:Guardian পেশা,refName:Referrer নাম,refPhone:Referrer mobile,refSid:Referrer ID,refRel:সম্পর্ক'),
 fees:f('fee:মাসিক বেতন:number')};
-const P={sv:'Student দেখা',se:'Student যোগ/বদল',pv:'Phone দেখা',fv:'বেতন দেখা',fc:'টাকা নেওয়া',fe:'বেতন বদল',av:'Attendance দেখা ও নেওয়া',mv:'Exam (তৈরি, mark, মোছা)',rp:'Report পাঠানো',hv:'History দেখা (শুধু দেখা, Undo নয়)'};
+const P={sv:'Student দেখা',se:'Student যোগ/বদল',pv:'Phone দেখা',fv:'বেতন দেখা',fc:'টাকা নেওয়া',fe:'বেতন বদল',av:'Attendance দেখা ও নেওয়া',mv:'Exam (তৈরি, mark, মোছা)',rp:'Report পাঠানো',hv:'History দেখা (শুধু দেখা, Undo নয়)',st:'Store (order দেখা, টাকা/delivery mark)'};
 let me,admin,set={name:'Sohag Academy',address:'Laki Bazar Mor, Enayetnagar, Narayanganj-1421',phone:'01744580583',feeStart:'2027-01',card:false,classes:['Class 6','Class 7','Class 8','SSC Commerce','SSC Science','HSC 1st Year','HSC 2nd Year']};
 let cls,list=[],trash=false,st='Active';
 const can=k=>admin||!!me.perms?.[k];
@@ -25,11 +25,11 @@ const run=fn=>async ev=>{try{await fn(ev)}catch(x){alert('হয়নি: '+x.m
 const on=(s,fn)=>{$(s).onclick=run(fn)};
 const commit=b=>{b.commit().catch(x=>alert('Save হয়নি: '+x.message))};
 
-const shopUI=initStore({F,db,D,C,$,$$,e,on:(s,fn)=>on(s,fn),getSet:()=>set,isAdmin:()=>admin});
+const shopUI=initStore({F,db,D,C,$,$$,e,on:(s,fn)=>on(s,fn),getSet:()=>set,isAdmin:()=>admin,getMe:()=>me});
 function login(msg=''){if(!msg&&location.hash==='#community')return shopUI.community();if(!msg)return studentLogin();staffLogin(msg)}
 function staffLogin(msg=''){document.body.className='auth';$('#nav').innerHTML='';$('#m').innerHTML=`<div class="box"><img src="icon.png" alt=""><h1>${e(set.name)}</h1><p>${e(msg||'আপনার account দিয়ে ঢুকুন')}</p><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button class="p" id="go">Login</button></div>`;
  on('#go',()=>A.signInWithEmailAndPassword(auth,$('#em').value.trim(),$('#pw').value))}
-const I={Store:'M5 8h14l-1 13H6zM9 8a3 3 0 016 0',Community:'M4 5h16v11H9l-5 4z',Exam:'M6 3h9l3 3v15H6zM9 10h6M9 14h6',Dashboard:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',Students:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 4a4 4 0 010 7M22 21a7 7 0 00-4-6','বেতন':'M3 6h18v12H3zM12 9a3 3 0 100 6 3 3 0 000-6z',Attendance:'M5 5h14v16H5zM9 3v4M15 3v4M9 14l2 2 4-4',Teacher:'M12 3l10 5-10 5L2 8zM6 11v5c3 3 9 3 12 0v-5',History:'M3 12a9 9 0 103-7L3 8M3 3v5h5M12 7v5l3 2',Settings:'M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M7 16v4',Logout:'M9 4H5v16h4M15 8l4 4-4 4M19 12H9'};
+const I={Result:'M6 3h9l3 3v15H6zM9 13l2 2 4-4',Store:'M5 8h14l-1 13H6zM9 8a3 3 0 016 0',Community:'M4 5h16v11H9l-5 4z',Exam:'M6 3h9l3 3v15H6zM9 10h6M9 14h6',Dashboard:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',Students:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 4a4 4 0 010 7M22 21a7 7 0 00-4-6','বেতন':'M3 6h18v12H3zM12 9a3 3 0 100 6 3 3 0 000-6z',Attendance:'M5 5h14v16H5zM9 3v4M15 3v4M9 14l2 2 4-4',Teacher:'M12 3l10 5-10 5L2 8zM6 11v5c3 3 9 3 12 0v-5',History:'M3 12a9 9 0 103-7L3 8M3 3v5h5M12 7v5l3 2',Settings:'M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M7 16v4',Logout:'M9 4H5v16h4M15 8l4 4-4 4M19 12H9'};
 A.onAuthStateChanged(auth,run(async u=>{
  if(!u)return login();
  admin=u.email===ADMIN_EMAIL.toLowerCase();
@@ -40,7 +40,7 @@ A.onAuthStateChanged(auth,run(async u=>{
   if(admin&&!set.fs27){const p={fs27:true,feeStart:set.feeStart>'2027-01'?'2027-01':set.feeStart};Object.assign(set,p);F.setDoc(sr,p,{merge:true}).catch(()=>{})}}).catch(()=>{});
  $('#h').textContent=set.name;
  if(admin)shopUI.syncIds();
- const tabs=[...(admin?[['Dashboard',dashboard]]:[]),['Students',students],...(can('av')?[['Attendance',attendance]]:[]),...(can('fv')&&can('sv')?[['বেতন',feePage]]:[]),...(can('mv')&&can('sv')?[['Exam',examPage]]:[]),...(admin?[['Store',shopUI.admin],['Teacher',staffPage]]:[]),['Community',shopUI.communityAdmin],...(admin||can('hv')?[['History',historyPage]]:[]),...(admin?[['Settings',settings]]:[]),['Logout']];
+ const tabs=[['Dashboard',admin?dashboard:teacherHome],...(can('sv')?[['Students',students]]:[]),...(can('av')?[['Attendance',attendance]]:[]),...(can('fv')&&can('sv')?[['বেতন',feePage]]:[]),...(can('mv')&&can('sv')?[['Exam',examPage]]:[]),...(can('st')?[['Store',shopUI.admin]]:[]),...(admin?[['Teacher',staffPage]]:[]),['Community',shopUI.communityAdmin],...(admin||can('hv')?[['History',historyPage]]:[]),...(admin?[['Settings',settings]]:[]),['Logout']];
  document.body.className='';
  $('#nav').innerHTML=tabs.map((t,i)=>`<button data-t="${i}"><svg viewBox="0 0 24 24"><path d="${I[t[0]]}"/></svg>${t[0]}</button>`).join('');
  const mark=i=>{$$('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t==i));barOn(tabs[i][0])};mark(0);
@@ -678,11 +678,33 @@ async function showResult(sid,pin){
  const l=await F.getDoc(D('login',await hash(sid+'|'+pin))),bd=l.exists()&&await F.getDoc(D('board',l.data().b));
  if(!bd||!bd.exists()){try{localStorage.removeItem('sa-stu')}catch{}return studentLogin('ID বা PIN মেলেনি')}
  try{localStorage.setItem('sa-stu',JSON.stringify({sid,pin}))}catch{}
- const d=bd.data(),list=Object.values(d.exams||{}).sort((a,b)=>b.date.localeCompare(a.date));
- $('#m').innerHTML=`<div class="head"><div><h1>🏆 Leaderboard</h1><small>${e(d.cls)} · ${e(sid)}</small></div><button id="out">বের হন</button></div>${list.length?`<select id="ex">${list.map((x,i)=>`<option value="${i}">${e(x.name)}, ${e(x.date)} (মোট ${x.full})</option>`).join('')}</select><div id="rows" style="margin-top:12px"></div>`:'<div class="empty">এখনো কোনো result publish হয়নি।</div>'}`;
- on('#out',()=>ask('আবার ঢুকতে ID আর PIN লাগবে।',()=>{try{localStorage.removeItem('sa-stu')}catch{}studentLogin()}));
- const draw=i=>{i=+i;const x=list[i];$('#rows').innerHTML=lbHtml(x,list.slice(i+1).find(y=>y.name===x.name),sid)};
- if(list.length){$('#ex').onchange=ev=>draw(ev.target.value);draw(0)}}
+ studentApp(bd.data(),sid)}
+
+/* Student ও Teacher dashboard: admin dashboard-এর মতো design, শুধু অনুমতি পাওয়া জিনিস */
+const ABOUT={Result:'Exam-এর mark ও merit',Store:'Notes ও Sheets',Community:'Group, Facebook, YouTube',Students:'Student list',Attendance:'হাজিরা','বেতন':'Fee',Exam:'Mark ও merit',History:'কে কী করেছে'};
+function homeHtml(hello,names,main,extra=''){const h=new Date().getHours(),css=document.getElementById('rolecss');
+ if(!css)document.head.insertAdjacentHTML('beforeend','<style id="rolecss">@media(max-width:860px){body:has(#dash.role):not(.auth) #top{display:flex}}</style>');
+ return`<div id="dash" class="role"><header class="d-head"><img src="icon.png" alt=""><div><b>${e(set.name)}</b><small>Be the best version of yourself.</small></div></header><h1>${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}! 👋</h1><p class="d-date">${e(hello)}${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',year:'numeric'})}</p>
+ <div class="d-grid">${names.map((n,i)=>`<button class="d-class" data-go="${n}"><i class="c${i%6}"><svg viewBox="0 0 24 24"><path d="${I[n]}"/></svg></i><span><b>${n}</b><small>${ABOUT[n]||''}</small></span></button>`).join('')}</div>
+ ${main?`<button id="take" data-go="${main[0]}"><span>${main[1]}</span><span>→</span></button>`:''}${extra}</div>`}
+async function teacherHome(){const names=$$('[data-t]').map(x=>x.textContent.trim()).filter(n=>n!=='Dashboard'&&n!=='Logout');
+ const all=can('sv')&&me.classes.length?(await load()).filter(x=>!x.deleted&&isActive(x)):null;
+ if(!$('[data-t="0"].on'))return;
+ $('#m').innerHTML=homeHtml(me.name+' · ',names,can('av')?['Attendance','Attendance নিন']:null,all?`<div class="d-title"><b>Class overview</b></div><div class="d-grid">${classes().map((c,i)=>`<button class="d-class" data-k="${e(c)}"><i class="c${i%6}">${ic('cap')}</i><span><b>${e(c)}</b><small>${all.filter(x=>x.cls===c).length} Students</small></span></button>`).join('')}</div>`:'');
+ $$('[data-go]').forEach(x=>x.onclick=()=>go(x.dataset.go));
+ $$('[data-k]').forEach(x=>x.onclick=()=>{cls=x.dataset.k;st='Active';trash=false;go('Students')});
+ paint=()=>{if($('#dash')&&!$('dialog'))teacherHome()}}
+function studentApp(d,sid){const list=Object.values(d.exams||{}).sort((a,b)=>b.date.localeCompare(a.date)),name=list.flatMap(x=>x.rows).find(r=>r.sid===sid)?.name;
+ const result=()=>{$('#m').innerHTML=`<div class="head"><div><h1>🏆 Leaderboard</h1><small>${e(d.cls)} · ${e(sid)}</small></div></div>${list.length?`<select id="ex">${list.map((x,i)=>`<option value="${i}">${e(x.name)}, ${e(x.date)} (মোট ${x.full})</option>`).join('')}</select><div id="rows" style="margin-top:12px"></div>`:'<div class="empty">এখনো কোনো result publish হয়নি।</div>'}`;
+  const draw=i=>{i=+i;const x=list[i];$('#rows').innerHTML=lbHtml(x,list.slice(i+1).find(y=>y.name===x.name),sid)};
+  if(list.length){$('#ex').onchange=ev=>draw(ev.target.value);draw(0)}};
+ const dash=()=>{$('#m').innerHTML=homeHtml((name?name+' · ':'')+sid+' · ',['Result','Store','Community'],['Result','Result দেখুন']);$$('[data-go]').forEach(x=>x.onclick=()=>open(x.dataset.go))};
+ const pages={Dashboard:dash,Result:result,Store:()=>shopUI.shop(true),Community:()=>shopUI.community(true)};
+ const open=n=>{if(n==='Logout')return ask('আবার ঢুকতে ID আর PIN লাগবে।',()=>{try{localStorage.removeItem('sa-stu')}catch{}location.reload()});
+  $$('[data-s]').forEach(x=>x.classList.toggle('on',x.dataset.s===n));$('#tt').textContent=n;scrollTo(0,0);return pages[n]()};
+ document.body.className='';$('#h').textContent=set.name;
+ $('#nav').innerHTML=[...Object.keys(pages),'Logout'].map(n=>`<button data-s="${n}"><svg viewBox="0 0 24 24"><path d="${I[n]}"/></svg>${n}</button>`).join('');
+ $$('[data-s]').forEach(b=>b.onclick=run(()=>open(b.dataset.s)));open('Dashboard')}
 
 function lbHtml(x,prev,sid){const multi=x.subs.length>1;
   const absent=r=>r.m.every(v=>v==='A'),move=r=>{const p=prev?.rows.find(y=>y.sid===r.sid),d=p?p.rank-r.rank:0;return d>0?`<em class="up">▲ ${bn(d)}</em>`:d<0?`<em class="down">▼ ${bn(-d)}</em>`:''};
