@@ -25,7 +25,7 @@ const run=fn=>async ev=>{try{await fn(ev)}catch(x){alert('হয়নি: '+x.m
 const on=(s,fn)=>{$(s).onclick=run(fn)};
 const commit=b=>{b.commit().catch(x=>alert('Save হয়নি: '+x.message))};
 
-const shopUI=initStore({F,db,D,C,$,$$,e,on:(s,fn)=>on(s,fn),getSet:()=>set});
+const shopUI=initStore({F,db,D,C,$,$$,e,on:(s,fn)=>on(s,fn),getSet:()=>set,isAdmin:()=>admin});
 function login(msg=''){if(!msg&&location.hash==='#community')return shopUI.community();if(!msg)return studentLogin();staffLogin(msg)}
 function staffLogin(msg=''){document.body.className='auth';$('#nav').innerHTML='';$('#m').innerHTML=`<div class="box"><img src="icon.png" alt=""><h1>${e(set.name)}</h1><p>${e(msg||'আপনার account দিয়ে ঢুকুন')}</p><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button class="p" id="go">Login</button></div>`;
  on('#go',()=>A.signInWithEmailAndPassword(auth,$('#em').value.trim(),$('#pw').value))}
@@ -40,7 +40,7 @@ A.onAuthStateChanged(auth,run(async u=>{
   if(admin&&!set.fs27){const p={fs27:true,feeStart:set.feeStart>'2027-01'?'2027-01':set.feeStart};Object.assign(set,p);F.setDoc(sr,p,{merge:true}).catch(()=>{})}}).catch(()=>{});
  $('#h').textContent=set.name;
  if(admin)shopUI.syncIds();
- const tabs=[...(admin?[['Dashboard',dashboard]]:[]),['Students',students],...(can('av')?[['Attendance',attendance]]:[]),...(can('fv')&&can('sv')?[['বেতন',feePage]]:[]),...(can('mv')&&can('sv')?[['Exam',examPage]]:[]),...(admin?[['Store',shopUI.admin],['Community',shopUI.communityAdmin],['Teacher',staffPage]]:[]),...(admin||can('hv')?[['History',historyPage]]:[]),...(admin?[['Settings',settings]]:[]),['Logout']];
+ const tabs=[...(admin?[['Dashboard',dashboard]]:[]),['Students',students],...(can('av')?[['Attendance',attendance]]:[]),...(can('fv')&&can('sv')?[['বেতন',feePage]]:[]),...(can('mv')&&can('sv')?[['Exam',examPage]]:[]),...(admin?[['Store',shopUI.admin],['Teacher',staffPage]]:[]),['Community',shopUI.communityAdmin],...(admin||can('hv')?[['History',historyPage]]:[]),...(admin?[['Settings',settings]]:[]),['Logout']];
  document.body.className='';
  $('#nav').innerHTML=tabs.map((t,i)=>`<button data-t="${i}"><svg viewBox="0 0 24 24"><path d="${I[t[0]]}"/></svg>${t[0]}</button>`).join('');
  const mark=i=>{$$('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t==i));barOn(tabs[i][0])};mark(0);

@@ -1,5 +1,5 @@
 // Notes ও Sheets store + Community page
-export function initStore({F,db,D,C,$,$$,e,on,getSet}){
+export function initStore({F,db,D,C,$,$$,e,on,getSet,isAdmin}){
 const num=v=>Number(String(v).replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)))||0;
 const tk=n=>n?'৳'+n:'FREE';
 const url=v=>/^https:\/\/\S+$/.test(v||'')?v:'';
@@ -58,20 +58,26 @@ function admin(){watch();$('#m').innerHTML='<div id="store"></div>';draw()}
 
 /* Community */
 const comm=async()=>(await F.getDoc(D('meta','community'))).data()||{};
-const G=[['m','Messenger'],['w','WhatsApp'],['t','Telegram']];
-function view(c){const s=getSet();return`<div class="acts2">${link(c.fb,'Facebook page')}${link(c.yt,'YouTube channel')}</div>`+Object.entries(c.groups||{}).map(([k,g])=>`<h3>${e(k)}</h3><div class="acts2">${G.map(([x,t])=>link(g[x],t+' group')).join('')}</div>`).join('')+`<p>ফোন: <a href="tel:${e(s.phone)}">${e(s.phone)}</a></p>`}
+const G=[['m','Messenger','facebook-messenger'],['w','WhatsApp','whatsapp'],['t','Telegram','telegram']];
+const logo=n=>`<i class="logo" style="--i:url(https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.2/svgs/brands/${n}.svg)"></i>`;
+const go=(u,t,n)=>url(u)?`<a class="btn soc" href="${e(u)}" target="_blank" rel="noopener">${logo(n)}${t}</a>`:`<button class="soc none" data-none>${logo(n)}${t}</button>`;
+function view(c,classes){const s=getSet();return`<div class="socs">${go(c.fb,'Facebook','facebook')}${go(c.yt,'YouTube','youtube')}</div>`+classes.map(k=>`<h3>${e(k)}</h3><div class="socs">${G.map(([x,t,n])=>go(c.groups?.[k]?.[x],t,n)).join('')}</div>`).join('')+`<p>ফোন: <a href="tel:${e(s.phone)}">${e(s.phone)}</a></p>`}
+const wire=()=>$$('[data-none]').forEach(x=>x.onclick=()=>alert('এই link এখনো দেওয়া হয়নি'));
 async function community(){page(`<h1>${e(getSet().name)}</h1><p>আপনার class-এর group-এ যোগ দিন</p><div id="cv">আনা হচ্ছে…</div>`);
- try{$('#cv').innerHTML=view(await comm())}catch{$('#cv').textContent='আনা যায়নি। Internet দেখে আবার খুলুন।'}}
-async function communityAdmin(){const c=await comm(),cl=getSet().classes,to=location.origin+location.pathname+'#community';
+ try{const c=await comm();$('#cv').innerHTML=view(c,c.classes||Object.keys(c.groups||{}));wire()}catch{$('#cv').textContent='আনা যায়নি। Internet দেখে আবার খুলুন।'}}
+async function communityAdmin(){const c=await comm();
+ $('#m').innerHTML=`<div class="head"><h1>Community</h1>${isAdmin()?'<button class="p" id="ced">Link বসান / বদলান</button>':''}</div><div id="cv">${view(c,getSet().classes)}</div>`;
+ wire();if(isAdmin())$('#ced').onclick=()=>communityEdit(c)}
+function communityEdit(c){const cl=getSet().classes,to=location.origin+location.pathname+'#community';
  const inp=(k,l,v)=>`<label>${l}<input data-u="${k}" value="${e(v)}" placeholder="https://"></label>`;
- $('#m').innerHTML=`<div class="head"><h1>Community</h1></div><div class="grid">${inp('fb','Facebook page',c.fb)}${inp('yt','YouTube channel',c.yt)}</div>`+cl.map((k,n)=>`<details class="cat"><summary><span><b>${e(k)}</b></span></summary><div>${G.map(([x,t])=>inp(n+'.'+x,t+' invite link',c.groups?.[k]?.[x])).join('')}</div></details>`).join('')+`<div class="acts2"><button class="p" id="cs">Save করুন</button></div><h3>QR code</h3><div id="qr"></div><p><a href="${e(to)}">${e(to)}</a></p>`;
- on('#cs',async()=>{const o={fb:'',yt:'',groups:{}};for(const i of $$('[data-u]')){const v=i.value.trim(),k=i.dataset.u;if(!v)continue;if(!url(v))return alert('সব link https:// দিয়ে শুরু হবে');
+ $('#m').innerHTML=`<div class="head"><h1>Community-র link</h1><button id="cback">ফিরে যান</button></div><div class="grid">${inp('fb','Facebook page',c.fb)}${inp('yt','YouTube channel',c.yt)}</div>`+cl.map((k,n)=>`<details class="cat"><summary><span><b>${e(k)}</b></span></summary><div>${G.map(([x,t])=>inp(n+'.'+x,t+' invite link',c.groups?.[k]?.[x])).join('')}</div></details>`).join('')+`<div class="acts2"><button class="p" id="cs">Save করুন</button></div><h3>QR code</h3><div id="qr"></div><p><a href="${e(to)}">${e(to)}</a></p>`;
+ on('#cback',communityAdmin);on('#cs',async()=>{const o={fb:'',yt:'',groups:{},classes:cl};for(const i of $$('[data-u]')){let v=i.value.trim();const k=i.dataset.u;if(!v)continue;if(!v.includes('://'))v='https://'+v;if(!url(v))return alert('সব link https:// দিয়ে শুরু হবে');
    if(k.includes('.')){const[n,x]=k.split('.');(o.groups[cl[n]]??={})[x]=v}else o[k]=v}
-  await F.setDoc(D('meta','community'),o);alert('Save হলো')});
+  await F.setDoc(D('meta','community'),o);alert('Save হলো');return communityAdmin()});
  const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
  s.onload=()=>{const q=window.qrcode(0,'M');q.addData(to);q.make();if($('#qr'))$('#qr').innerHTML=q.createImgTag(5,10)};document.head.append(s)}
 
 const bar=document.createElement('div');bar.id='pub';bar.innerHTML='<button>Notes ও Sheets</button><button>Community</button>';
-const css=document.createElement('style');css.textContent='#pub{display:none;gap:8px;justify-content:center;padding:12px}body.auth #pub{display:flex}#store .arow{flex-wrap:wrap}@media print{#pub,#store button,#store .tabs{display:none!important}}';
+const css=document.createElement('style');css.textContent='#pub{display:none;gap:8px;justify-content:center;padding:12px}body.auth #pub{display:flex}#store .arow{flex-wrap:wrap}.socs{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:8px 0}.soc{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;font-size:13px;text-decoration:none}.soc.none{opacity:.4}.logo{width:28px;height:28px;background:var(--acc);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}@media print{#pub,#store button,#store .tabs{display:none!important}}';
 document.head.append(css);document.body.append(bar);const[a,b]=bar.children;a.onclick=shop;b.onclick=community;
 return{admin,communityAdmin,community,syncIds}}
