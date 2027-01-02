@@ -427,6 +427,9 @@ function ledger(s,paid){
  for(let i=0;rest>0&&isActive(s)&&num(s.fee)&&i<36;i++,m=addM(m,1))add(m,s.adj?.[m]??feeAt(s,m),true);
  return{items,credit:rest,due:items.reduce((a,x)=>a+(x.future?0:x.left),0)}}
 const label=m=>m==='old'?'পুরনো বকেয়া':m.endsWith('u')?monthName(m.slice(0,7))+' পর্যন্ত':monthName(m);
+const bm=(m,o={month:'long',year:'numeric'})=>m==='old'?'পুরনো বকেয়া':new Date(m.slice(0,7)+'-15').toLocaleDateString('bn-BD',o)+(m.endsWith('u')?' পর্যন্ত':'');
+const isOld=m=>m==='old'||m<set.feeStart;
+const dueSplit=a=>{const o=a.filter(x=>isOld(x.m)).reduce((t,x)=>t+x.left,0),n=a.filter(x=>!isOld(x.m)&&!x.future).reduce((t,x)=>t+x.left,0);return[o?'পুরনো '+tk(o):'',n?'নতুন '+tk(n):''].filter(Boolean).join(' + ')};
 let PAY=[],payW;
 const payWatch=()=>payW??=new Promise((ok,no)=>{const q=admin?C('payments'):F.query(C('payments'),F.where('cls','in',me.classes.slice(0,30)));
  F.onSnapshot(q,n=>{PAY=n.docs.map(d=>({id:d.id,...d.data()}));ok()},x=>{payW=null;no(x)})});
@@ -439,7 +442,7 @@ async function feePage(){
  if(admin){const fix=PAY.map(p=>[p,all.find(s=>s.id===p.sid)]).filter(([p,s])=>s&&s.cls!==p.cls).slice(0,400);
   if(fix.length){const b=F.writeBatch(db);fix.forEach(([p,s])=>b.set(D('payments',p.id),{cls:s.cls},{merge:true}));commit(b)}}
  const rows=all.filter(s=>s.cls===cls).map(s=>({s,l:ledger(s,paidOf(s.id))})).filter(x=>isActive(x.s)||x.l.due);
- $('#m').innerHTML=`<div id="fee"><div class="head"><h1>বেতন</h1></div>${admin?'<div class="tabs"><button class="on">আদায়</button><button id="acc">হিসাব</button></div>':''}<div class="tabs">${classes().map(c=>`<button data-c="${e(c)}" class="${c===cls?'on':''}">${e(c)}</button>`).join('')}</div><p class="hint">মোট বকেয়া ${tk(rows.reduce((a,x)=>a+x.l.due,0))}</p><div class="wrap">${rows.map(({s,l})=>`<div class="row" data-i="${s.id}"><span><b>${e(s.roll)}${s.roll?'. ':''}${e(s.name)}</b><br><small>${s.sid?e(s.sid)+' · ':''}${!num(s.fee)?'মাসিক বেতন লেখা হয়নি':e(l.items.filter(x=>x.left&&!x.future).map(x=>label(x.m)).join(', '))}</small></span><b>${l.due?tk(l.due):num(s.fee)?'বকেয়া নেই':''}</b></div>`).join('')||'<div class="empty">কোনো student নেই</div>'}</div></div>`;
+ $('#m').innerHTML=`<div id="fee"><div class="head"><h1>বেতন</h1></div>${admin?'<div class="tabs"><button class="on">আদায়</button><button id="acc">হিসাব</button></div>':''}<div class="tabs">${classes().map(c=>`<button data-c="${e(c)}" class="${c===cls?'on':''}">${e(c)}</button>`).join('')}</div><div class="fhero"><small>${e(cls)}, মোট বকেয়া</small><b>${tk(rows.reduce((a,x)=>a+x.l.due,0))}</b><em>${dueSplit(rows.flatMap(x=>x.l.items))}</em></div>${rows.map(({s,l})=>`<div class="fs" data-i="${s.id}"><div class="ft"><span>${e(s.roll)}${s.roll?'. ':''}${e(s.name)}</span><span>${l.due?tk(l.due):num(s.fee)?'<i>বকেয়া নেই</i>':''}</span></div><small>${[s.sid,isActive(s)?'':s.status,num(s.fee)?'':'মাসিক বেতন লেখা হয়নি'].filter(Boolean).map(e).join(' · ')}</small><div class="chips2">${l.items.filter(x=>x.left&&!x.future).map(x=>`<span>${bm(x.m,{month:'short'})} ${tk(x.left)}</span>`).join('')}</div></div>`).join('')||'<div class="empty">কোনো student নেই</div>'}</div>`;
  $$('[data-c]').forEach(b=>b.onclick=run(()=>{cls=b.dataset.c;return feePage()}));
  $$('[data-i]').forEach(x=>x.onclick=run(()=>feeCard(x.dataset.i)));
  if($('#acc'))on('#acc',()=>accounts());
@@ -447,14 +450,14 @@ async function feePage(){
 async function feeCard(id,year){
  paint=()=>{};
  const s=(await load()).find(x=>x.id===id),l=ledger(s,paidOf(id)),edit=write('fees'),take=admin||can('fc');
- year||=+(nowM()>set.feeStart?nowM():set.feeStart).slice(0,4);
+ year||=+(l.items.find(x=>x.left&&!x.future&&x.m!=='old')?.m||(nowM()>set.feeStart?nowM():set.feeStart)).slice(0,4);
  const att=can('av')?await attDocs():[];
  const low=l.items.filter(x=>x.m!=='old'&&x.m>=set.feeStart&&x.m<nowM()&&x.amt&&s.adj?.[x.m]===undefined).map(x=>({m:x.m,t:tally(att.filter(a=>a.month===x.m),id)})).filter(x=>x.t.all&&x.t.came<7);
  const cell=i=>{const m=year+'-'+String(i+1).padStart(2,'0'),x=l.items.find(y=>y.m===m),c=!x||!x.amt?'':!x.left?'P':x.got?'L':x.future?'':'A';
-  return `<button data-mo="${m}" class="${c}" style="padding:4px">${new Date(m+'-15').toLocaleDateString('en-GB',{month:'short'})}<br><small>${!x||!x.amt?'—':!x.left?'✓':bn(x.left)}</small></button>`};
- $('#m').innerHTML=`<div id="fee"><button id="back">‹ ফিরে যান</button><h1 style="margin-top:12px">${e(s.name)}</h1><p class="hint">${e(s.cls)}, মাসিক ${tk(num(s.fee))}, বকেয়া ${tk(l.due)}${l.credit?', অতিরিক্ত জমা '+tk(l.credit):''}</p>
- <div class="pick"><button data-y="-1">‹</button><b>${year}</b><button data-y="1">›</button></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0">${Array.from({length:12},(_,i)=>cell(i)).join('')}</div>
- ${l.items.filter(x=>x.left&&(x.m==='old'||x.m<set.feeStart)).map(x=>`<div class="arow"><b>${label(x.m)}</b>${tk(x.left)}</div>`).join('')}
+  return `<button data-mo="${m}" class="fm ${c}">${bm(m,{month:'short'})}<small>${!x||!x.amt?'—':!x.left?'✓':bn(x.left)}</small></button>`};
+ $('#m').innerHTML=`<div id="fee"><button id="back">‹ ফিরে যান</button><div class="fhero"><h1>${e(s.name)}</h1><small>${e(s.cls)} · মাসিক ${tk(num(s.fee))}${isActive(s)?'':' · '+e(s.status)}</small><small style="margin-top:14px">মোট বকেয়া</small><b>${tk(l.due)}</b><em>${dueSplit(l.items)}${l.credit?' অতিরিক্ত জমা '+tk(l.credit):''}</em></div>
+  <div class="pick"><button data-y="-1" aria-label="আগের বছর">‹</button><b>${bn(year)}</b><button data-y="1" aria-label="পরের বছর">›</button></div><div class="fgrid">${Array.from({length:12},(_,i)=>cell(i)).join('')}</div>
+  ${l.items.some(x=>x.left&&!x.future)?`<div class="flist">${l.items.filter(x=>x.left&&!x.future).map((x,i)=>`<div><span><b>${bm(x.m)}</b><small>${!i?'সবচেয়ে পুরনো, আগে কাটবে':x.m===nowM()?'চলতি মাস':'বাকি'}</small></span><b>${tk(x.left)}</b></div>`).join('')}</div>`:''}
  ${edit?'<p class="hint">Partial বেতন দিতে মাসের ঘরে চাপুন।</p><button id="old">পুরনো বকেয়া লিখুন</button>':''}
  ${low.map(x=>`<div class="note">${label(x.m)}: ${bn(x.t.came)} দিন উপস্থিত (৭-এর কম)${edit?` <button data-mo="${x.m}">Partial লিখুন</button>`:''}</div>`).join('')}
  ${take&&num(s.fee)?'<div class="pick" style="margin-top:14px"><input id="amt" inputmode="numeric" placeholder="কত টাকা পেলেন"><button class="p" id="pay">জমা নিন</button></div><p class="hint" id="pv"></p>':''}
