@@ -673,7 +673,7 @@ async function publish(x,yes){needNet();const bid=set.board?.[x.cls];if(!bid)ret
 function studentLogin(msg=''){document.body.className='auth';$('#nav').innerHTML='';
  let saved;try{saved=JSON.parse(localStorage.getItem('sa-stu'))}catch{}
  if(saved&&!msg)return showResult(saved.sid,saved.pin).catch(()=>studentLogin('Result আনা যায়নি। Internet দেখে আবার চেষ্টা করুন।'));
- $('#m').innerHTML=`<div class="box"><img src="icon.png" alt=""><h1>${e(set.name)}</h1><p>${e(msg||'Result দেখুন')}</p><input id="si" placeholder="আপনার ID (যেমন SA601)" autocapitalize="characters"><input id="sp" placeholder="Class-এর PIN (৪ সংখ্যা)" inputmode="numeric" maxlength="4"><button class="p" id="sgo">Result দেখুন</button><p><button id="staff">Teacher / Admin login</button></p></div>`;
+ $('#m').innerHTML=`<div class="box"><img src="icon.png" alt=""><h1>${e(set.name)}</h1>${msg?`<p>${e(msg)}</p>`:''}<input id="si" placeholder="আপনার ID (যেমন SA601)" autocapitalize="characters"><input id="sp" placeholder="Class-এর PIN (৪ সংখ্যা)" inputmode="numeric" maxlength="4"><button class="p" id="sgo">Student Login</button><p><button id="staff">Teacher / Admin login</button></p></div>`;
  on('#staff',()=>staffLogin());
  on('#sgo',()=>{let sid=digits($('#si').value).toUpperCase().replace(/\s/g,'');if(sid&&!sid.startsWith('SA'))sid='SA'+sid;return showResult(sid,digits($('#sp').value))})}
 async function showResult(sid,pin){
