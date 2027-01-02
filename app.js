@@ -706,9 +706,14 @@ async function teacherHome(){const names=$$('[data-t]').map(x=>x.textContent.tri
  $$('[data-k]').forEach(x=>x.onclick=()=>{cls=x.dataset.k;st='Active';trash=false;go('Students')});
  paint=()=>{if($('#dash')&&!$('dialog'))teacherHome()}}
 function studentApp(d,sid){const exams=()=>Object.values(d.exams||{}).sort((a,b)=>b.date.localeCompare(a.date));
- const result=()=>{const list=exams();$('#m').innerHTML=`<div class="head"><div><h1>🏆 Leaderboard</h1><small>${e(d.cls)} · ${e(sid)}</small></div></div>${list.length?`<select id="ex">${list.map((x,i)=>`<option value="${i}">${e(x.name)}, ${e(x.date)} (মোট ${x.full})</option>`).join('')}</select><div id="rows" style="margin-top:12px"></div>`:'<div class="empty">এখনো কোনো result publish হয়নি।</div>'}`;
-  const draw=i=>{i=+i;const x=list[i];$('#rows').innerHTML=lbHtml(x,list.slice(i+1).find(y=>y.name===x.name),sid)};
-  if(list.length){$('#ex').onchange=ev=>draw(ev.target.value);draw(0)}};
+ let ym=(exams()[0]?.date||new Date().toISOString()).slice(0,7);
+ const result=()=>{const list=exams(),[y,m]=ym.split('-').map(Number),l=list.filter(x=>x.date.startsWith(ym));
+  const card=(x,k)=>{const me=x.rows.find(r=>r.sid===sid),ab=me&&me.m.every(v=>v==='A');
+   return `<details class="ex"${k?'':' open'}><summary><div class="day"><b>${e(x.date.slice(8))}</b><small>${MON[m-1]}</small></div><span><b>${e(x.name)}</b><small>${x.subs.map((n,j)=>e(n)+(x.ch?.[j]?' ('+e(x.ch[j])+')':'')).join(', ')} · মোট ${x.full}</small></span><div class="got">${me?`<b>${ab?'Absent':me.total+'/'+x.full}</b>${ab?'':`<small>${bn(me.rank)} নম্বর</small>`}`:'<b>—</b>'}</div></summary><div class="in">${lbHtml(x,list.slice(list.indexOf(x)+1).find(z=>z.name===x.name),sid)}</div></details>`};
+  $('#m').innerHTML=`<div class="head"><div><h1>🏆 Leaderboard</h1><small>${e(d.cls)} · ${e(sid)}</small></div></div><div class="mbar"><button id="mprev" aria-label="আগের মাস">‹</button><button id="mpick">${MONTHS[m-1]} ${y}<i>▾</i></button><button id="mnext" aria-label="পরের মাস">›</button></div>${l.length?`<p class="hint">এই মাসে ${bn(l.length)}টা পরীক্ষা</p>`+l.map(card).join(''):`<div class="nores">এই মাসে কোনো result নেই<br><small>অন্য মাস বেছে নিন</small></div>`}`;
+  const step=n=>{const t=y*12+m-1+n;ym=Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');result()};
+  $('#mprev').onclick=()=>step(-1);$('#mnext').onclick=()=>step(1);
+  $('#mpick').onclick=()=>monthPick(ym,v=>{ym=v;result()})};
  const dash=()=>{const name=exams().flatMap(x=>x.rows).find(r=>r.sid===sid)?.name;$('#m').innerHTML=homeHtml((name?name+' · ':'')+sid+' · ',['Result','Store','Community'],['Result','Result দেখুন']);$$('[data-go]').forEach(x=>x.onclick=()=>open(x.dataset.go))};
  const pages={Dashboard:dash,Result:result,Store:()=>shopUI.shop(true),Community:()=>shopUI.community(true)};
  const open=n=>{if(n==='Logout')return ask('আবার ঢুকতে ID আর PIN লাগবে।',()=>{try{localStorage.removeItem('sa-stu')}catch{}location.reload()});
@@ -716,6 +721,13 @@ function studentApp(d,sid){const exams=()=>Object.values(d.exams||{}).sort((a,b)
  document.body.className='';$('#h').textContent=set.name;
  $('#nav').innerHTML=[...Object.keys(pages),'Logout'].map(n=>`<button data-s="${n}"><svg viewBox="0 0 24 24"><path d="${I[n]}"/></svg>${n}</button>`).join('');
  $$('[data-s]').forEach(b=>b.onclick=run(()=>open(b.dataset.s)));open('Dashboard')}
+
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'],MON=MONTHS.map(x=>x.slice(0,3));
+function monthPick(ym,done){const d=document.createElement('dialog');d.className='mp';let y=+ym.slice(0,4);
+ const draw=()=>{d.innerHTML=`<div class="yr"><button data-y="-1" aria-label="আগের বছর">‹</button><b>${y}</b><button data-y="1" aria-label="পরের বছর">›</button></div><div class="ms">${MON.map((n,i)=>`<button data-m="${String(i+1).padStart(2,'0')}"${ym===y+'-'+String(i+1).padStart(2,'0')?' class="on"':''}>${n}</button>`).join('')}</div>`;
+  d.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{y+=+b.dataset.y;draw()});
+  d.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{d.close();done(y+'-'+b.dataset.m)})};
+ draw();d.onclick=ev=>{if(ev.target===d)d.close()};d.onclose=()=>d.remove();document.body.append(d);d.showModal()}
 
 function lbHtml(x,prev,sid){const multi=x.subs.length>1;
   const absent=r=>r.m.every(v=>v==='A'),move=r=>{const p=prev?.rows.find(y=>y.sid===r.sid),d=p?p.rank-r.rank:0;return d>0?`<em class="up">▲ ${bn(d)}</em>`:d<0?`<em class="down">▼ ${bn(-d)}</em>`:''};
