@@ -33,7 +33,9 @@ const I={Result:'M6 3h9l3 3v15H6zM9 13l2 2 4-4',Store:'M5 8h14l-1 13H6zM9 8a3 3 
 A.onAuthStateChanged(auth,run(async u=>{
  if(!u)return login();
  admin=u.email===ADMIN_EMAIL.toLowerCase();
- me=admin?{name:'Admin'}:(await F.getDoc(D('staff',u.uid))).data();
+ if(admin)me={name:'Admin'};else{const r=D('staff',u.uid),c=(await F.getDocFromCache(r).catch(()=>null))?.data();
+  if(c?.active){me=c;const key=x=>JSON.stringify([x?.active,x?.name,x?.classes,Object.entries(x?.perms||{}).sort()]);
+   F.getDocFromServer(r).then(n=>{if(key(n.data())!==key(c))location.reload()}).catch(()=>{})}else me=(await F.getDoc(r)).data()}
  if(!me||(!admin&&!me.active)){await A.signOut(auth);return login('আপনার access বন্ধ আছে।')}
  const sr=D('meta','settings'),s=await F.getDocFromCache(sr).catch(()=>F.getDoc(sr));if(s.exists())set={...set,...s.data()};
  F.getDoc(sr).then(n=>{if(n.exists()){set={...set,...n.data()};$('#h').textContent=set.name}
@@ -45,7 +47,7 @@ A.onAuthStateChanged(auth,run(async u=>{
  $('#nav').innerHTML=tabs.map((t,i)=>`<button data-t="${i}"><svg viewBox="0 0 24 24"><path d="${I[t[0]]}"/></svg>${t[0]}</button>`).join('');
  const mark=i=>{$$('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t==i));barOn(tabs[i][0])};mark(0);
  $$('[data-t]').forEach(b=>b.onclick=run(()=>{if(tabs[b.dataset.t][0]==='Logout')return ask('আবার ঢুকতে email আর password লাগবে।',async()=>{await A.signOut(auth);location.reload()});if(!leave())return;stop?.();mark(b.dataset.t);return tabs[b.dataset.t][1]()}));
- cls=classes()[0];$('#tt').textContent=tabs[0][0];await tabs[0][1]();
+ cls=classes()[0];$('#tt').textContent=tabs[0][0];try{await tabs[0][1]()}finally{$('#splash')?.remove()}
  if(admin&&Date.now()-(+localStorage.getItem('bk')||0)>7*864e5)$('#m').insertAdjacentHTML('afterbegin','<div class="note">এই device থেকে সাম্প্রতিক backup নেই। Settings থেকে download করুন।</div>')}));
 
 const store={};let watching,paint=()=>{};
@@ -675,10 +677,19 @@ function studentLogin(msg=''){document.body.className='auth';$('#nav').innerHTML
  on('#staff',()=>staffLogin());
  on('#sgo',()=>{let sid=digits($('#si').value).toUpperCase().replace(/\s/g,'');if(sid&&!sid.startsWith('SA'))sid='SA'+sid;return showResult(sid,digits($('#sp').value))})}
 async function showResult(sid,pin){
- const l=await F.getDoc(D('login',await hash(sid+'|'+pin))),bd=l.exists()&&await F.getDoc(D('board',l.data().b));
- if(!bd||!bd.exists()){try{localStorage.removeItem('sa-stu')}catch{}return studentLogin('ID বা PIN মেলেনি')}
- try{localStorage.setItem('sa-stu',JSON.stringify({sid,pin}))}catch{}
- studentApp(bd.data(),sid)}
+ const ref=D('login',await hash(sid+'|'+pin));
+ const fail=()=>{try{localStorage.removeItem('sa-stu')}catch{}studentLogin('ID বা PIN মেলেনি')};
+ const keep=()=>{try{localStorage.setItem('sa-stu',JSON.stringify({sid,pin}))}catch{}};
+ const cl=await F.getDocFromCache(ref).catch(()=>null),cb=cl?.exists()?await F.getDocFromCache(D('board',cl.data().b)).catch(()=>null):null;
+ if(cb?.exists()){const d=cb.data(),old=JSON.stringify(d);keep();studentApp(d,sid);
+  (async()=>{const l=await F.getDocFromServer(ref),bd=l.exists()&&await F.getDocFromServer(D('board',l.data().b));
+   if(!bd||!bd.exists())return fail();
+   if(JSON.stringify(bd.data())===old)return;
+   for(const k in d)delete d[k];Object.assign(d,bd.data());
+   const at=$('[data-s].on');if(at&&['Dashboard','Result'].includes(at.dataset.s))at.click()})().catch(()=>{});return}
+ const l=await F.getDoc(ref),bd=l.exists()&&await F.getDoc(D('board',l.data().b));
+ if(!bd||!bd.exists())return fail();
+ keep();studentApp(bd.data(),sid)}
 
 /* Student ও Teacher dashboard: admin dashboard-এর মতো design, শুধু অনুমতি পাওয়া জিনিস */
 const ABOUT={Result:'Exam-এর mark ও merit',Store:'Notes ও Sheets',Community:'Group, Facebook, YouTube',Students:'Student list',Attendance:'হাজিরা','বেতন':'Fee',Exam:'Mark ও merit',History:'কে কী করেছে'};
@@ -694,11 +705,11 @@ async function teacherHome(){const names=$$('[data-t]').map(x=>x.textContent.tri
  $$('[data-go]').forEach(x=>x.onclick=()=>go(x.dataset.go));
  $$('[data-k]').forEach(x=>x.onclick=()=>{cls=x.dataset.k;st='Active';trash=false;go('Students')});
  paint=()=>{if($('#dash')&&!$('dialog'))teacherHome()}}
-function studentApp(d,sid){const list=Object.values(d.exams||{}).sort((a,b)=>b.date.localeCompare(a.date)),name=list.flatMap(x=>x.rows).find(r=>r.sid===sid)?.name;
- const result=()=>{$('#m').innerHTML=`<div class="head"><div><h1>🏆 Leaderboard</h1><small>${e(d.cls)} · ${e(sid)}</small></div></div>${list.length?`<select id="ex">${list.map((x,i)=>`<option value="${i}">${e(x.name)}, ${e(x.date)} (মোট ${x.full})</option>`).join('')}</select><div id="rows" style="margin-top:12px"></div>`:'<div class="empty">এখনো কোনো result publish হয়নি।</div>'}`;
+function studentApp(d,sid){const exams=()=>Object.values(d.exams||{}).sort((a,b)=>b.date.localeCompare(a.date));
+ const result=()=>{const list=exams();$('#m').innerHTML=`<div class="head"><div><h1>🏆 Leaderboard</h1><small>${e(d.cls)} · ${e(sid)}</small></div></div>${list.length?`<select id="ex">${list.map((x,i)=>`<option value="${i}">${e(x.name)}, ${e(x.date)} (মোট ${x.full})</option>`).join('')}</select><div id="rows" style="margin-top:12px"></div>`:'<div class="empty">এখনো কোনো result publish হয়নি।</div>'}`;
   const draw=i=>{i=+i;const x=list[i];$('#rows').innerHTML=lbHtml(x,list.slice(i+1).find(y=>y.name===x.name),sid)};
   if(list.length){$('#ex').onchange=ev=>draw(ev.target.value);draw(0)}};
- const dash=()=>{$('#m').innerHTML=homeHtml((name?name+' · ':'')+sid+' · ',['Result','Store','Community'],['Result','Result দেখুন']);$$('[data-go]').forEach(x=>x.onclick=()=>open(x.dataset.go))};
+ const dash=()=>{const name=exams().flatMap(x=>x.rows).find(r=>r.sid===sid)?.name;$('#m').innerHTML=homeHtml((name?name+' · ':'')+sid+' · ',['Result','Store','Community'],['Result','Result দেখুন']);$$('[data-go]').forEach(x=>x.onclick=()=>open(x.dataset.go))};
  const pages={Dashboard:dash,Result:result,Store:()=>shopUI.shop(true),Community:()=>shopUI.community(true)};
  const open=n=>{if(n==='Logout')return ask('আবার ঢুকতে ID আর PIN লাগবে।',()=>{try{localStorage.removeItem('sa-stu')}catch{}location.reload()});
   $$('[data-s]').forEach(x=>x.classList.toggle('on',x.dataset.s===n));$('#tt').textContent=n;scrollTo(0,0);return pages[n]()};
